@@ -1,4 +1,6 @@
 [
+  { "name": "TV100", "url": "https://www.tv100.com", "own": true },
+  { "name": "Medyatava", "url": "https://www.medyatava.com", "own": true },
   { "name": "Sabah", "url": "https://www.sabah.com.tr" },
   { "name": "A Haber", "url": "https://www.ahaber.com.tr" },
   { "name": "Yeni Şafak", "url": "https://www.yenisafak.com" },

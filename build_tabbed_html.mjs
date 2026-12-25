@@ -270,7 +270,7 @@ for (const sObj of sitesOrder) {
       });
     }
   }
-  siteSummaries.push({ site: sObj.name, domain: domainSlug, url: sObj.url, scanTime, filteredGoogle });
+  siteSummaries.push({ site: sObj.name, domain: domainSlug, url: sObj.url, own: Boolean(sObj.own), scanTime, filteredGoogle });
 }
 
 // Verified direct/pre-roll items from today
@@ -475,7 +475,42 @@ function buildHtml(isArchivePage) {
       padding: 10px 20px 12px;
     }
     .nav-inner { max-width: 1480px; margin: 0 auto; }
-    .summary-tab-row { display: flex; justify-content: center; margin-bottom: 8px; }
+    .own-sites-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .own-site-btn {
+      min-width: 190px;
+      padding: 8px 18px;
+      border-radius: 7px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all .12s;
+    }
+    .own-site-btn:hover { border-color: var(--ink); background: #f8fafc; }
+    .own-site-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .own-site-btn .own-cnt {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 4px;
+      background: #f1f5f9;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    .own-site-btn.active .own-cnt { background: rgba(255,255,255,0.18); color: #fff; }
+    .summary-tab-row { display: flex; justify-content: center; margin-top: 9px; }
     .summary-tab-btn {
       width: 100%;
       max-width: 360px;
@@ -485,7 +520,7 @@ function buildHtml(isArchivePage) {
       background: var(--surface);
       color: var(--text);
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -720,7 +755,7 @@ function buildHtml(isArchivePage) {
     <div class="meta-pills">
       <span class="meta-pill">Tarih: ${reportDateTR}</span>
       <span class="meta-pill">Kontrol Saati: ${timeRange}</span>
-      <span class="meta-pill">28 Haber Sitesi · Google/Programatik Filtreli</span>
+      <span class="meta-pill">30 Haber Sitesi (TV100 & Medyatava + 28 Rakip) · Google/Programatik Filtreli</span>
     </div>
   </div>
   <div class="header-actions">
@@ -734,13 +769,14 @@ function buildHtml(isArchivePage) {
 
 <div class="nav-wrapper">
   <div class="nav-inner">
+    <div class="own-sites-row" id="ownSitesNav"></div>
+    <div class="sites-grid-nav" id="sitesNav"></div>
     <div class="summary-tab-row">
       <button class="summary-tab-btn active" id="tab-summary" onclick="selectTab('__SUMMARY__')">
-        <span>Genel Özet</span>
-        <span style="font-size:12px;opacity:.75;font-weight:500;">(28 Site · ${rowsForPage.length} Direkt Reklam)</span>
+        <span>Yönetici Özeti</span>
+        <span style="font-size:12px;opacity:.75;font-weight:500;">(30 Site · ${rowsForPage.length} Direkt Reklam)</span>
       </button>
     </div>
-    <div class="sites-grid-nav" id="sitesNav"></div>
   </div>
 </div>
 
@@ -796,10 +832,19 @@ function favImg(domain, cls) { return '<img class="' + cls + '" src="' + favUrl(
 function fmtBadge(fmt) { if (/pre-roll/i.test(fmt)) return 'badge b-purple'; if (/interstitial|pop-up/i.test(fmt)) return 'badge b-amber'; return 'badge b-blue'; }
 
 function renderNav() {
-  document.getElementById('sitesNav').innerHTML = SITES.map(s => {
+  const ownSites = SITES.filter(s => s.own);
+  const compSites = SITES.filter(s => !s.own);
+
+  document.getElementById('ownSitesNav').innerHTML = ownSites.map(s => {
+    const cnt = ROWS.filter(r => r.site === s.site).length;
+    return \`<button class="own-site-btn \${activeTab === s.site ? 'active' : ''}" onclick="selectTab('\${esc(s.site)}')" title="\${esc(s.site)} — Saat: \${esc(s.scanTime)} (\${cnt})">\${favImg(s.domain, 'site-favicon')}<span>\${esc(s.site)}</span><span class="own-cnt">\${cnt}</span></button>\`;
+  }).join('');
+
+  document.getElementById('sitesNav').innerHTML = compSites.map(s => {
     const cnt = ROWS.filter(r => r.site === s.site).length;
     return \`<button class="site-tab-btn \${activeTab === s.site ? 'active' : ''}" onclick="selectTab('\${esc(s.site)}')" title="\${esc(s.site)} — Saat: \${esc(s.scanTime)} (\${cnt})">\${favImg(s.domain, 'site-favicon')}<span class="site-tab-name">\${esc(s.site)}</span><span class="site-tab-count">\${cnt}</span></button>\`;
   }).join('');
+
   document.getElementById('tab-summary').classList.toggle('active', activeTab === '__SUMMARY__');
 }
 
@@ -858,7 +903,7 @@ function renderSummary() {
   } else if (activeSummarySection === 'sites') {
     bodyHtml = \`
       <div class="section-card">
-        <h2 class="section-title">3. 28 Haber Sitesi Karşılaştırma Matrisi <span style="font-size:12px;font-weight:400;color:var(--muted);">(Detay ve görseller için satıra tıklayın)</span></h2>
+        <h2 class="section-title">3. 30 Haber Sitesi Karşılaştırma Matrisi <span style="font-size:12px;font-weight:400;color:var(--muted);">(Detay ve görseller için satıra tıklayın)</span></h2>
         <div class="tbl-wrap"><table><thead><tr><th class="center">#</th><th>Site</th><th class="center">Kontrol Saati</th><th class="center">Toplam Direkt</th><th class="center">Masthead</th><th class="center">Pageskin / Kule</th><th class="center">Kare (MPU)</th><th class="center">Pop-up</th><th class="center">Pre-roll</th><th class="center">Mobil</th><th class="center">Elenen Google</th></tr></thead><tbody>
           \${SITES.map((s, i) => {
             const list = ROWS.filter(r => r.site === s.site);
@@ -922,7 +967,7 @@ function renderSummary() {
     <div class="summary-subnav">
       <button class="subnav-btn \${activeSummarySection === 'sectors' ? 'active' : ''}" onclick="selectSummarySection('sectors')"><span>1. Sektör Dağılımı</span><span class="sn-cnt">\${sectors.length}</span></button>
       <button class="subnav-btn \${activeSummarySection === 'brands' ? 'active' : ''}" onclick="selectSummarySection('brands')"><span>2. En Çok Görünen Markalar</span><span class="sn-cnt">\${uniqueBrands}</span></button>
-      <button class="subnav-btn \${activeSummarySection === 'sites' ? 'active' : ''}" onclick="selectSummarySection('sites')"><span>3. 28 Site Matrisi</span><span class="sn-cnt">\${SITES.length}</span></button>
+      <button class="subnav-btn \${activeSummarySection === 'sites' ? 'active' : ''}" onclick="selectSummarySection('sites')"><span>3. 30 Site Matrisi</span><span class="sn-cnt">\${SITES.length}</span></button>
       <button class="subnav-btn \${activeSummarySection === 'preroll' ? 'active' : ''}" onclick="selectSummarySection('preroll')"><span>4. Video Pre-roll</span><span class="sn-cnt">\${prerolls.length}</span></button>
       <button class="subnav-btn \${activeSummarySection === 'visual' ? 'active' : ''}" onclick="selectSummarySection('visual')"><span>5. Görsel Bazlı Filtre</span><span class="sn-cnt">\${ROWS.length}</span></button>
     </div>
