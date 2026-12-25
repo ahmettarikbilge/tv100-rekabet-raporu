@@ -198,6 +198,43 @@ function extractCampaign(brand, ocrText, vastInfo = '') {
   return 'Marka Kampanyası';
 }
 
+const UI_OVERLAP_REGEX = /gündem\s*\|\s*politika|daha\s*sonra\s*\|\s*izin|engelle\s*\|\s*izin|kabul\s*et|çerez|cerez|anasayfa\s*›|euro\s*\|\s*55/i;
+const DUAL_BRAND_CHECK = [
+  /turkcell|superonline|superfiber/i,
+  /vak[iı]fbank|türkiye'ye\s*de[gğ]er|\bvinov\b/i,
+  /emlak\s*konut|ilk\s*ad[iı]m/i,
+  /casper|excalibur|nirvana\s*s100/i,
+  /garanti\s*bbv|paracard/i,
+  /kuveyt|kuueyt/i,
+  /\bqnb\b|qnbcard|anbcard/i,
+  /halkbank|paraf\s*premium/i,
+  /eminevim/i,
+  /fuzul/i,
+  /turkish\s*airlines|tk\s*asistan/i,
+  /etstur|ets'des/i,
+  /i[sş]cep|isbank\.com/i,
+  /vak[iı]f\s*kat[iı]l/i,
+  /hayat\s*finans/i,
+  /akbank|wings/i
+];
+
+function isCorruptedCreative(ocrText, dimsStr) {
+  if (ocrText && UI_OVERLAP_REGEX.test(ocrText)) return 'UI_OVERLAP';
+  if (ocrText) {
+    let brandHits = 0;
+    for (const rx of DUAL_BRAND_CHECK) {
+      if (rx.test(ocrText)) brandHits++;
+    }
+    if (brandHits >= 2) return 'DUAL_BRAND_OVERLAP';
+  }
+  const m = String(dimsStr || '').match(/^(\d+)x(\d+)/);
+  if (m) {
+    const w = parseInt(m[1], 10), h = parseInt(m[2], 10);
+    if (h > 1050 || (w > 1350 && h > 400)) return 'WEIRD_WRAPPER_SIZE';
+  }
+  return null;
+}
+
 function extractBrandFromVast(vastAds) {
   if (!Array.isArray(vastAds) || vastAds.length === 0) return null;
   for (const v of vastAds) {
@@ -239,6 +276,7 @@ for (const sObj of sitesOrder) {
       const rel = ad.creativeRelPath || '';
       const ocrText = rel ? (ocrMap[rel] || '') : '';
       if (ocrText && NOISE_REGEX.test(ocrText)) continue;
+      if (isCorruptedCreative(ocrText, ad.dimensions)) continue;
 
       let matchedBrand = null;
       let matchedSector = 'Diğer';
