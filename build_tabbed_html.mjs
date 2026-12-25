@@ -341,8 +341,8 @@ async function hasGoogleAdChoices(imgPath) {
     }
     if (teal >= 14 && teal <= 130) return true;
 
-    // 2. Check top-right 110x130 strip (also catches vertically-centered 970x90 Google banners inside 970x250 containers)
-    const cw = Math.min(110, meta.width);
+    // 2. Check top-right strip (wider on padded mastheads like 1010x250 wrapping centered 728px Google Responsive Display Ads)
+    const cw = Math.min(Math.max(160, Math.round(meta.width * 0.22)), meta.width);
     const ch = Math.min(130, meta.height);
     const { data } = await img.extract({ left: meta.width - cw, top: 0, width: cw, height: ch }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     for (let wy = 0; wy <= ch - 16; wy += 2) {
@@ -365,6 +365,8 @@ async function hasGoogleAdChoices(imgPath) {
   }
 }
 
+const NON_PREMIUM_BRAND_RE = /^(ignore_this_destination\.com|jlcpcb\.com|youtube\.com)$/i;
+
 // Filter out Google AdChoices creatives & convert remaining to compressed WebP
 const imgMap = new Map();
 const googleAdChoicesRemoved = [];
@@ -372,6 +374,12 @@ let seq = 0;
 const cleanRows = [];
 
 for (const r of allRows) {
+  if (NON_PREMIUM_BRAND_RE.test(r.brand || '')) {
+    googleAdChoicesRemoved.push(`${r.site} | ${r.brand} | ${r.format} (GDN/Junk)`);
+    const sSum = siteSummaries.find((s) => s.site === r.site);
+    if (sSum) sSum.filteredGoogle = (sSum.filteredGoogle || 0) + 1;
+    continue;
+  }
   if (r.creativeRelPath) {
     const srcAbs = path.resolve(r.creativeRelPath);
     if (fs.existsSync(srcAbs)) {
@@ -988,6 +996,82 @@ function secBadge(sec) {
 function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function favUrl(domain) { return 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(domain) + '&sz=64'; }
 function favImg(domain, cls) { return '<img class="' + cls + '" src="' + favUrl(domain) + '" alt="" loading="lazy" onerror="this.style.display=\\'none\\'" />'; }
+const BRAND_DOMAINS = {
+  '2Plan': '2plan.com.tr',
+  'AJet': 'ajet.com',
+  'Akbank': 'akbank.com',
+  'Albayrak Tasarruf Finansman': 'albayrak.com.tr',
+  'Apple Yetkili Satıcı (iPhone Değiş Tokuş)': 'apple.com',
+  'Bambi Yatak': 'bambi.com.tr',
+  'BİM': 'bim.com.tr',
+  'Binance': 'binance.com',
+  'Casper': 'casper.com.tr',
+  'Daha Daha (Coca-Cola)': 'dahadaha.com',
+  'DenizBank': 'denizbank.com',
+  'Doğa Koleji': 'dogakoleji.k12.tr',
+  'Dünya Katılım Bankası': 'dunyakatilim.com.tr',
+  'Eli Lilly': 'lilly.com',
+  'Emaa Blue Portföy': 'emaablue.com',
+  'Eminevim': 'eminevim.com',
+  'Emlak Katılım (Katılımevim & Birevim)': 'emlakkatilim.com.tr',
+  'Emlak Konut': 'emlakkonut.com.tr',
+  'Etstur': 'etstur.com',
+  'Folkart': 'folkart.com.tr',
+  'Fuzul Ev': 'fuzulev.com.tr',
+  'Garanti BBVA': 'garantibbva.com.tr',
+  'Halkbank': 'halkbank.com.tr',
+  'Hayat Finans': 'hayatfinans.com.tr',
+  'Hızlı Çiçek': 'hizlicicek.com',
+  'ING': 'ing.com.tr',
+  'İstanbul Alışveriş Merkezi (İFM)': 'ifm.gov.tr',
+  'İş Sanat': 'issanat.com.tr',
+  'Jeep': 'jeep.com.tr',
+  'Katılım Emeklilik': 'katilimemeklilik.com.tr',
+  'Kiğılı': 'kigili.com',
+  'Koç Topluluğu (100. Yıl)': 'koc.com.tr',
+  'Kuveyt Türk': 'kuveytturk.com.tr',
+  'Magnimore (Tab İlaç)': 'tabilac.com',
+  'Merkezi Kayıt İstanbul (MKK)': 'mkk.com.tr',
+  'migros.com.tr': 'migros.com.tr',
+  'Milli Piyango': 'millipiyangoonline.com',
+  'Oliville / Wyndham (Artı Mülk)': 'wyndhamhotels.com',
+  'PayTR': 'paytr.com',
+  'Petlas': 'petlas.com.tr',
+  'PttAVM': 'pttavm.com',
+  'QNB': 'qnb.com.tr',
+  'Sinpaş Yapı Tasarruf Sandığı (YTS)': 'sinpasyts.com.tr',
+  'sokmarket.com.tr': 'sokmarket.com.tr',
+  'Stablex': 'stablex.com.tr',
+  'Swarovski': 'swarovski.com',
+  'TEB / CEPTETEB': 'teb.com.tr',
+  'Terakki Vakfı Okulları': 'terakki.org.tr',
+  'Trendyol': 'trendyol.com',
+  'Turkcell': 'turkcell.com.tr',
+  'Turkcell Superonline': 'superonline.net',
+  'Türk Altın İşletmeleri': 'turkaltin.com.tr',
+  'Türk Hava Yolları (THY)': 'turkishairlines.com',
+  'Türk Telekom': 'turktelekom.com.tr',
+  'Türkiye Hayat Emeklilik': 'turkiyesigorta.com.tr',
+  'Türkiye İş Bankası': 'isbank.com.tr',
+  'Vakıf Katılım': 'vakifkatilim.com.tr',
+  'VakıfBank': 'vakifbank.com.tr',
+  'Vogel': 'vogel.com.tr',
+  'Volkswagen': 'vw.com.tr',
+  'Volvo': 'volvocars.com',
+  'Yapı Kredi': 'yapikredi.com.tr',
+  'Zen Pırlanta': 'zenpirlanta.com',
+  'Ziraat Bankası': 'ziraatbank.com.tr'
+};
+function brandDomain(brand) {
+  if (!brand) return '';
+  if (BRAND_DOMAINS[brand]) return BRAND_DOMAINS[brand];
+  if (/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(brand.trim())) return brand.trim().toLowerCase();
+  return '';
+}
+function brandFav(brand) {
+  const d = brandDomain(brand);
+  return d ? favImg(d, 'site-favicon-sm') : '';
+}
 function fmtBadge(fmt) { if (/pre-roll/i.test(fmt)) return 'badge b-purple'; if (/interstitial|pop-up/i.test(fmt)) return 'badge b-amber'; return 'badge b-blue'; }
 
 function openMobileDrawer() { document.getElementById('mobileDrawerBackdrop')?.classList.add('open'); }
@@ -1070,7 +1154,7 @@ function renderSummary() {
       <div class="section-card">
         <h2 class="section-title">1. En Çok Görünen Markalar (İlk 30) <span style="font-size:12px;font-weight:400;color:var(--muted);">(Görsellerini görmek için bir markaya tıklayın)</span></h2>
         <div class="tbl-wrap"><table><thead><tr><th class="center">#</th><th>Marka Adı</th><th>Sektör</th><th class="center">Yerleşim</th><th>Yayınlandığı Siteler</th><th>Formatlar</th></tr></thead><tbody>
-          \${topBrands.slice(0, 30).map((b, i) => \`<tr class="clickable-row" onclick="jumpToVisualFilter('brand', '\${esc(b.brand)}')"><td class="center">\${i + 1}</td><td><b>\${esc(b.brand)}</b></td><td>\${secBadge(b.sector)}</td><td class="center"><b>\${b.count}</b></td><td>\${esc(Array.from(b.sites).join(', '))}</td><td style="color:var(--text-secondary);">\${esc(Array.from(b.formats).join(', '))}</td></tr>\`).join('')}
+          \${topBrands.slice(0, 30).map((b, i) => \`<tr class="clickable-row" onclick="jumpToVisualFilter('brand', '\${esc(b.brand)}')"><td class="center">\${i + 1}</td><td>\${brandFav(b.brand)}<b>\${esc(b.brand)}</b></td><td>\${secBadge(b.sector)}</td><td class="center"><b>\${b.count}</b></td><td>\${esc(Array.from(b.sites).join(', '))}</td><td style="color:var(--text-secondary);">\${esc(Array.from(b.formats).join(', '))}</td></tr>\`).join('')}
         </tbody></table></div>
       </div>
     \`;
@@ -1162,7 +1246,7 @@ function renderGlobalTable() {
     box.innerHTML = '<div class="tbl-wrap"><table><thead><tr><th>Site</th><th>Format</th><th>Platform</th><th>Boyut</th><th>Marka</th><th>Sektör</th><th>Kampanya</th></tr></thead><tbody>' +
       list.map(r => {
         const gIdx = ROWS.indexOf(r);
-        return \`<tr class="clickable-row" onclick="openLightboxByIdx(\${gIdx})"><td>\${favImg(r.domain, 'site-favicon-sm')}<b>\${esc(r.site)}</b></td><td><span class="\${fmtBadge(r.format)}">\${esc(r.format)}</span></td><td>\${esc(r.platform)}</td><td class="dims">\${esc(r.dimensions)}</td><td><b>\${esc(r.brand)}</b></td><td>\${secBadge(r.sector)}</td><td>\${esc(r.campaign)}</td></tr>\`;
+        return \`<tr class="clickable-row" onclick="openLightboxByIdx(\${gIdx})"><td>\${favImg(r.domain, 'site-favicon-sm')}<b>\${esc(r.site)}</b></td><td><span class="\${fmtBadge(r.format)}">\${esc(r.format)}</span></td><td>\${esc(r.platform)}</td><td class="dims">\${esc(r.dimensions)}</td><td>\${brandFav(r.brand)}<b>\${esc(r.brand)}</b></td><td>\${secBadge(r.sector)}</td><td>\${esc(r.campaign)}</td></tr>\`;
       }).join('') + '</tbody></table></div>';
   } else {
     // Visual Tangram mode — show up to 60 matching creatives (or all when filtered)
@@ -1179,7 +1263,7 @@ function renderGlobalTable() {
           <div class="creative-card" style="max-width:min(100%, \${natW}px);border-top:3px solid \${sc.bar};">
             <div class="creative-card-head">
               <div class="creative-head-top">
-                <span class="creative-brand">\${favImg(r.domain, 'site-favicon-sm')}\${esc(r.brand)}</span>
+                <span class="creative-brand">\${brandFav(r.brand)}\${esc(r.brand)}</span>
                 <span class="creative-meta">\${esc(r.site)} · \${esc(r.dimensions)}</span>
               </div>
               <div class="creative-campaign">\${esc(r.campaign)}</div>
@@ -1208,7 +1292,7 @@ function renderSiteView(siteName) {
       </div>
       \${list.length === 0 ? \`<div style="padding:36px 20px;text-align:center;color:var(--muted);">Bu kontrol saatinde (\${esc(s.scanTime)}) <b>\${esc(s.site)}</b> üzerinde doğrudan satış reklamı tespit edilmedi.</div>\` : \`
         <div class="tbl-wrap"><table><thead><tr><th class="center">#</th><th>Reklam Formatı</th><th>Platform</th><th>Boyutlar</th><th>Marka Adı</th><th>Sektör</th><th>Kampanya Adı</th></tr></thead><tbody>
-          \${list.map((r, i) => \`<tr class="clickable-row" onclick="document.getElementById('card-\${i}')?.scrollIntoView({behavior:'smooth',block:'center'})"><td class="center">\${i + 1}</td><td><span class="\${fmtBadge(r.format)}">\${esc(r.format)}</span></td><td><span class="badge b-gray">\${esc(r.platform)}</span></td><td class="dims">\${esc(r.dimensions)}</td><td><b>\${esc(r.brand)}</b></td><td>\${secBadge(r.sector)}</td><td>\${esc(r.campaign)}</td></tr>\`).join('')}
+          \${list.map((r, i) => \`<tr class="clickable-row" onclick="document.getElementById('card-\${i}')?.scrollIntoView({behavior:'smooth',block:'center'})"><td class="center">\${i + 1}</td><td><span class="\${fmtBadge(r.format)}">\${esc(r.format)}</span></td><td><span class="badge b-gray">\${esc(r.platform)}</span></td><td class="dims">\${esc(r.dimensions)}</td><td>\${brandFav(r.brand)}<b>\${esc(r.brand)}</b></td><td>\${secBadge(r.sector)}</td><td>\${esc(r.campaign)}</td></tr>\`).join('')}
         </tbody></table></div>
       \`}
     </div>
@@ -1223,7 +1307,7 @@ function renderSiteView(siteName) {
           <div class="creative-card" id="card-\${i}" style="max-width:min(100%, \${natW}px);border-top:3px solid \${sc.bar};">
             <div class="creative-card-head">
               <div class="creative-head-top">
-                <span class="creative-brand">\${i + 1}. \${esc(r.brand)}</span>
+                <span class="creative-brand">\${i + 1}. \${brandFav(r.brand)}\${esc(r.brand)}</span>
                 <span class="creative-meta">\${esc(r.format)} · \${esc(r.dimensions)}</span>
               </div>
               <div class="creative-campaign">\${esc(r.campaign)} <span style="color:#9ca3af;">(\${esc(r.platform)})</span></div>
