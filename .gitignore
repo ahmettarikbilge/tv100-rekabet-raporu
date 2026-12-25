@@ -1,0 +1,9 @@
+node_modules/
+deep_reports/
+reports/
+rapor_gorselleri/
+yonetici_rekabet_raporu_*.html
+rekabet_raporu.html
+debug_milat.mjs
+.DS_Store
+*.log

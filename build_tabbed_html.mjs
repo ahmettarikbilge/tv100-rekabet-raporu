@@ -1,0 +1,649 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import sharp from 'sharp';
+
+const sitesOrder = JSON.parse(fs.readFileSync(path.resolve('sites.json'), 'utf-8'));
+const ocrMap = JSON.parse(fs.readFileSync(path.resolve('deep_reports/all_deep_ocr.json'), 'utf-8'));
+
+const now = new Date();
+const reportDateTR = now.toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' });
+const dateSlug = now.toISOString().slice(0, 10);
+
+const PUBLIC_DIR = path.resolve('public');
+const ARCHIVE_DIR = path.join(PUBLIC_DIR, 'arsiv', dateSlug);
+const IMG_OUT_ABS = path.join(ARCHIVE_DIR, 'gorseller');
+fs.mkdirSync(IMG_OUT_ABS, { recursive: true });
+
+// robots.txt (keep out of search engines while publicly viewable via direct link)
+fs.writeFileSync(path.join(PUBLIC_DIR, 'robots.txt'), 'User-agent: *\nDisallow: /\n', 'utf-8');
+
+const NOISE_REGEX = /tüm çerezleri kabul|çerez ayarlarına git|çerez politikası|cerez\(cookie\)|gerez politikas|gerezlerle ilgili|kvkk ve gdpr|google'da takip edin|tercih edilen kaynaklar|bildirimlere izin ver|size bildirim göndermek|daha\s*\|\s*sonra\s*\|\s*izin|engelle\s*\|\s*izin\s*ver|nadirgold|rgold 22|siteye git|occasion|oscasioon|tchibo|honor x9e|semrush|ilaçsız yaşam|üm[iı]t akta[sş]|troy \*|festive stay|golden horn|amazon dan alin|google news|visit site|fxpro|sponsorlu i[çg]erik|sponsortu i|rmod|carle small|carle uzanmali|jlcpcb|yer ayirtin|google cloud|festo|epi[ck]ooler|solingen|wexta|habertürk app/i;
+
+const BRAND_RULES = [
+  { regex: /garanti\s*bbv|guranti\s*be|tami\s*(fiziki\s*)?pos|paracard\s*bonus|miles&smiles.*garanti|iphone\s*kirala/i, brand: 'Garanti BBVA', sector: 'Bankacılık & Finans' },
+  { regex: /türkiye\s*hayat\s*emekl|turkiye\s*hayat\s*emekl/i, brand: 'Türkiye Hayat Emeklilik', sector: 'Sigorta & BES' },
+  { regex: /anadolu\s*hayat/i, brand: 'Anadolu Hayat Emeklilik', sector: 'Sigorta & BES' },
+  { regex: /kat[iı]l[iı]m\s*emekl|atilim\s*emekl|erken\s*bes/i, brand: 'Katılım Emeklilik', sector: 'Sigorta & BES' },
+  { regex: /hayat\s*finans|günlük\s*hayat\s*hesap|birikimin\s*i[çc]in\s*net\s*kazan/i, brand: 'Hayat Finans', sector: 'Bankacılık & Finans' },
+  { regex: /vak[iı]f\s*kat[iı]l[iı]m|vaki[ef]m.*40\.000|kif\s*katilim|emeklilere.*40\.000/i, brand: 'Vakıf Katılım', sector: 'Bankacılık & Finans' },
+  { regex: /vak[iı]fbank|türkiye'ye\s*de[gğ]er/i, brand: 'VakıfBank', sector: 'Bankacılık & Finans' },
+  { regex: /kuveytt[üu]rk|kuueytt[üu]rk|ceb[iı]mpos|bana\s*göre\s*bankacılık/i, brand: 'Kuveyt Türk', sector: 'Bankacılık & Finans' },
+  { regex: /dünya\s*kat[iı]l[iı]m/i, brand: 'Dünya Katılım Bankası', sector: 'Bankacılık & Finans' },
+  { regex: /emlak\s*kat[iı]l[iı]m|kat[iı]l[iı]m\s*finans\s*sekt[öo]r|katilimevim\s*ve\s*birevim/i, brand: 'Emlak Katılım (Katılımevim & Birevim)', sector: 'Tasarruf Finansman' },
+  { regex: /halkbank|paraf\s*premium|halk[iı]n\s*akademisi/i, brand: 'Halkbank', sector: 'Bankacılık & Finans' },
+  { regex: /i[sş]cep|i[sş]\s*banka|isbank\.com|maxipuan/i, brand: 'Türkiye İş Bankası', sector: 'Bankacılık & Finans' },
+  { regex: /i[sş]\s*sanat|isanai|cisanat|cisanai|schönbrunn|michel\s*cami/i, brand: 'İş Sanat', sector: 'Kültür & Sanat' },
+  { regex: /akbank|wings.*mil\s*puan|juzdan/i, brand: 'Akbank', sector: 'Bankacılık & Finans' },
+  { regex: /teb\s*portf[öo]y|bnp\s*paribas|cepteteb|teb-ay/i, brand: 'TEB / CEPTETEB', sector: 'Bankacılık & Finans' },
+  { regex: /yap[iı]\s*kredi|yapikredi/i, brand: 'Yapı Kredi', sector: 'Bankacılık & Finans' },
+  { regex: /denizbank|enizbank/i, brand: 'DenizBank', sector: 'Bankacılık & Finans' },
+  { regex: /\bqnb\b|qnbcard|anbcard|\bonb\b.*miles/i, brand: 'QNB', sector: 'Bankacılık & Finans' },
+  { regex: /fibabanka|kiraz\s*hesap/i, brand: 'Fibabanka', sector: 'Bankacılık & Finans' },
+  { regex: /\bing\b|ing'li|ing\s*mobil/i, brand: 'ING', sector: 'Bankacılık & Finans' },
+  { regex: /enpara/i, brand: 'Enpara.com', sector: 'Bankacılık & Finans' },
+  { regex: /emaa\s*blue/i, brand: 'Emaa Blue Portföy', sector: 'Bankacılık & Finans' },
+  { regex: /paytr/i, brand: 'PayTR', sector: 'Bankacılık & Finans' },
+  { regex: /merkezi\s*kay[iı]t/i, brand: 'Merkezi Kayıt İstanbul (MKK)', sector: 'Bankacılık & Finans' },
+  { regex: /eminevim|arac[iı]na\s*giden\s*plan|evine\s*giden.*plan\s*hazir/i, brand: 'Eminevim', sector: 'Tasarruf Finansman' },
+  { regex: /fuzul|finansman\s*bedeli.*1\.000\.000/i, brand: 'Fuzul Ev', sector: 'Tasarruf Finansman' },
+  { regex: /sinpa[sş]|sinpag|sinpc/i, brand: 'Sinpaş Yapı Tasarruf Sandığı (YTS)', sector: 'Tasarruf Finansman' },
+  { regex: /albayrak\s*tasarruf/i, brand: 'Albayrak Tasarruf Finansman', sector: 'Tasarruf Finansman' },
+  { regex: /ko[çc]\s*toplulu|koc\s*toplulu|oc\s*toplulu|noc\s*torlulu|vuhbi\s*ko|okuldan\s*ögren/i, brand: 'Koç Topluluğu (100. Yıl)', sector: 'Holding & Kurumsal' },
+  { regex: /turkish\s*airlines|tk\s*asistan|official\s*store/i, brand: 'Türk Hava Yolları (THY)', sector: 'Turizm & Havacılık' },
+  { regex: /\bajet\b/i, brand: 'AJet', sector: 'Turizm & Havacılık' },
+  { regex: /etstur|ets'des|bu\s*yaz\s*da\s*ets|erken\s*al.*az\s*öde/i, brand: 'Etstur', sector: 'Turizm & Havacılık' },
+  { regex: /turkcell|turkeell|turicell|luracell|superonline|superfiber|ilk\s*2\s*ay\s*ücretsiz.*950/i, brand: 'Turkcell Superonline', sector: 'Telekomünikasyon' },
+  { regex: /t[üu]rk\s*telekom|playstore\.com|operat[öo]r.*mobil\s*[öo]deme|en\s*prestijli\s*numarasi\s*444/i, brand: 'Türk Telekom', sector: 'Telekomünikasyon' },
+  { regex: /emlak\s*konut|prakkonut|drakkonut|draknonut|praknonut|enlak\s*konut|hayalinizdeki\s*eve.*ilk\s*adim/i, brand: 'Emlak Konut', sector: 'Gayrimenkul & AVM' },
+  { regex: /i[sş][iı]l\s*i[sş][iı]l|jsil\s*isil|istanbul\s*al[iı][sş]veri[sş]\s*merkezi/i, brand: 'İstanbul Alışveriş Merkezi (İFM)', sector: 'Gayrimenkul & AVM' },
+  { regex: /folkart/i, brand: 'Folkart', sector: 'Gayrimenkul & AVM' },
+  { regex: /oliville|wyndham.*art[iı]\s*m[üu]lk/i, brand: 'Oliville / Wyndham (Artı Mülk)', sector: 'Gayrimenkul & AVM' },
+  { regex: /albert\s*genau|alberigenau/i, brand: 'Albert Genau', sector: 'Yapı & Ev' },
+  { regex: /casper|caspe\b|excalibur|nirvana\s*s100/i, brand: 'Casper', sector: 'Teknoloji & Elektronik' },
+  { regex: /miele/i, brand: 'Miele', sector: 'Teknoloji & Elektronik' },
+  { regex: /iphone\s*degis\s*tokus|eski\s*cihaz\s*bedeline/i, brand: 'Apple Yetkili Satıcı (iPhone Değiş Tokuş)', sector: 'Teknoloji & Elektronik' },
+  { regex: /mercedes-benz|e-class.*rafine/i, brand: 'Mercedes-Benz', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /porsche/i, brand: 'Porsche', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /volvo/i, brand: 'Volvo', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /audi\s*a3/i, brand: 'Audi', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /yeni\s*t-roc/i, brand: 'Volkswagen', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /jeep\.?\s*compass/i, brand: 'Jeep', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /alpine\s*a290/i, brand: 'Alpine (Renault)', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /2plan|suv\s*aracini\s*aninda\s*sat/i, brand: '2Plan', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /carvak/i, brand: 'Carvak', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /petlas/i, brand: 'Petlas', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /castrol/i, brand: 'Castrol', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /opet|fasty/i, brand: 'Opet', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /trendyol/i, brand: 'Trendyol', sector: 'E-Ticaret & Perakende' },
+  { regex: /ptt\s*\|\s*avm|pttavm/i, brand: 'PttAVM', sector: 'E-Ticaret & Perakende' },
+  { regex: /\bb[iìí]m\b.*kalbimde|kolbimde\s*benim/i, brand: 'BİM', sector: 'E-Ticaret & Perakende' },
+  { regex: /h[iı]zl[iı]\s*[çc]i[çc]ek|hizh\s*cicek/i, brand: 'Hızlı Çiçek', sector: 'E-Ticaret & Perakende' },
+  { regex: /ki[gğ][iı]l[iı]/i, brand: 'Kiğılı', sector: 'Moda & Perakende' },
+  { regex: /vogel/i, brand: 'Vogel', sector: 'Moda & Perakende' },
+  { regex: /north\s*sails|nobth\s*sails/i, brand: 'North Sails', sector: 'Moda & Perakende' },
+  { regex: /zen'siz|yeni\s*yil.*zen/i, brand: 'Zen Pırlanta', sector: 'Moda & Perakende' },
+  { regex: /bambi|bombl\s*yatak/i, brand: 'Bambi Yatak', sector: 'Yapı & Ev' },
+  { regex: /magnimore/i, brand: 'Magnimore (Tab İlaç)', sector: 'Sağlık & İlaç' },
+  { regex: /\blilly\b|answers\s*for\s*patients/i, brand: 'Eli Lilly', sector: 'Sağlık & İlaç' },
+  { regex: /do[gğ]a.*bursluluk|turkiye'nin\s*doga'sinda/i, brand: 'Doğa Koleji', sector: 'Eğitim' },
+  { regex: /u[gğ]ur.*bursluluk/i, brand: 'Uğur Okulları', sector: 'Eğitim' },
+  { regex: /terakki/i, brand: 'Terakki Vakfı Okulları', sector: 'Eğitim' },
+  { regex: /çamlica\s*kampüsü.*düzey\s*belirleme|düzey\s*belirleme\s*sinavi.*9\s*ocak/i, brand: 'Bilfen / Çamlıca Koleji', sector: 'Eğitim' },
+  { regex: /stablex/i, brand: 'Stablex', sector: 'Kripto & Fintech' },
+  { regex: /binance/i, brand: 'Binance', sector: 'Kripto & Fintech' },
+  { regex: /büyük\s*ikramiye.*1\s*milyar/i, brand: 'Milli Piyango', sector: 'Şans Oyunları & Eğlence' },
+  { regex: /t[üu]rk\s*alt[iı]n|tork\s*altin/i, brand: 'Türk Altın İşletmeleri', sector: 'Madencilik & Sanayi' },
+  { regex: /daha\s*17|dahaizoyun|dahatzoyun/i, brand: 'Daha Daha (Coca-Cola)', sector: 'FMCG & İçecek' },
+  { regex: /ak[iı]ll[iı]\s*fatura/i, brand: 'Akıllı Fatura', sector: 'Teknoloji & Yazılım' },
+  { regex: /swarovski/i, brand: 'Swarovski', sector: 'Moda & Perakende' }
+];
+
+function extractCampaign(brand, ocrText, vastInfo = '') {
+  const t = `${ocrText || ''} ${vastInfo || ''}`.replace(/\s+/g, ' ').trim();
+  if (/iphone\s*kirala/i.test(t)) return 'Garanti BBVA Mobil\'den iPhone Kirala (Aylık 5.750 TL)';
+  if (/miles&smiles.*10\s*kat/i.test(t)) return 'Miles&Smiles Garanti BBVA — 10 Kata Kadar Mil';
+  if (/dijital\s*asistan.*ugi/i.test(t)) return 'İşinizin Dijital Asistanı Ugi';
+  if (/bist\s*30/i.test(t)) return 'BIST 30 Al/Sat Sinyalleri';
+  if (/tami\s*(fiziki\s*)?pos/i.test(t)) return 'Tami Fiziki POS\'a Başvur';
+  if (/paracard\s*bonus/i.test(t)) return 'Paracard Bonus Sanal\'la';
+  if (/bes\s*birikim/i.test(t)) return 'BES Birikimlerinizi Yıl Bitmeden İleri Taşıyın (Son Gün 30 Aralık)';
+  if (/büyük\s*d[üu][sş][üu]nen\s*bes/i.test(t)) return 'Büyük Düşünen BES Modeli Oluyor!';
+  if (/40\.000.*promosyon/i.test(t)) return 'Emeklilere 40.000 TL\'ye Varan Promosyon';
+  if (/100\.000.*0,99/i.test(t)) return 'İşCep 100.000 TL %0,99 Faizli Nakit Fırsatı';
+  if (/250\s*tl.*sabit.*visa/i.test(t)) return 'İşCep Visa ile 250 TL Sabit Yurt Dışı Para Transferi';
+  if (/iscep\s*hayat|is\s*cep\s*hayat/i.test(t)) return 'İşCep Hayatım — Evinizin Tüm İhtiyaçları';
+  if (/maxipuan/i.test(t)) return 'Maximum Kart MaxiPuan Fırsatı';
+  if (/kobi.*özel|bana\s*göre\s*bankacılık/i.test(t)) return 'Bana Göre Bankacılık — KOBİ\'lere Özel Çözümler';
+  if (/mesafe\s*tanimadan/i.test(t)) return 'Şirketiniz Mesafe Tanımadan Dünya Katılımlı Olsun';
+  if (/gücümüze\s*güç/i.test(t)) return 'Katılımevim ve Birevim Emlak Katılım Çatısında';
+  if (/paraf\s*premium/i.test(t)) return 'Paraf Premium\'la Hayat Size Özel (Ayda 36.000 TL Kazanç)';
+  if (/halk[iı]n\s*akademisi/i.test(t)) return 'Halkın Akademisi — Herkese Açık & Ücretsiz';
+  if (/5\.000\s*tl.*promosyon|swift\s*ücreti\s*yok/i.test(t)) return 'Yeni ING\'lilere 5.000 TL Promosyon & Masrafsız EFT/SWIFT';
+  if (/teb-ay|cepteteb/i.test(t)) return 'TEB-AY Yapay Zeka Akıllı Yardımcınız CEPTETEB\'de';
+  if (/teb\s*portf/i.test(t)) return 'TEB Portföy Üçüncü Fon Sepeti Fonu (TCF)';
+  if (/kolay\s*[çc]ek/i.test(t)) return 'Yapı Kredi Faktoring — Kolay Çek';
+  if (/ithalat\s*[öo]demeleri/i.test(t)) return 'Yapı Kredi Mobil Dış Ticaret';
+  if (/denizbank|enizbank/i.test(t)) return 'Fırsatların Maksimumu DenizBank Kredi Kartlarında';
+  if (/burak\s*kut|qnb\s*kredi/i.test(t)) return 'QNB Kredi Kartı — Dünya Kadar ParaPuan (Burak Kut)';
+  if (/kiraz\s*hesap/i.test(t)) return 'Kiraz Hesap %43 Hoş Geldin Faizi';
+  if (/enpara/i.test(t)) return 'Tatiller Biter Ama Enpara\'nın Masrafsızlığı Ömür Boyu Sürer';
+  if (/emaa\s*blue/i.test(t)) return 'Emaa Blue Portföy Çoklu Varlık Katılım Fonu';
+  if (/paytr/i.test(t)) return 'PayTR Sanal POS — Tek POS\'la Tüm Kartlara Taksit';
+  if (/erken\s*bes/i.test(t)) return 'Erken BES — %100 Faizsiz +%20 Devlet Katkısı';
+  if (/okuldan\s*ögren|100\s*ya/i.test(t)) return 'Koç Topluluğu 100 Yaşında — Okuldan Öğrendim Eğitim Hareketi';
+  if (/excalibur.*g915/i.test(t)) return 'Excalibur G915 — Güçlü. Hızlı. İnce. (20,5 mm)';
+  if (/excalibur.*g8|excalibur.*gab7|b[üu]y[üu]k\s*ekran/i.test(t)) return 'Excalibur G887 — Büyük Ekran Büyük Heyecan';
+  if (/nirvana\s*s100.*intel/i.test(t)) return 'Nirvana S100 — Intel Core Ultra Yapay Zeka';
+  if (/nirvana\s*s100/i.test(t)) return 'Casper Nirvana S100 AI — Peşin Fiyatına 6 Taksit';
+  if (/pad\s*z10\s*pro/i.test(t)) return 'Casper PAD Z10 PRO — 14.2" OLED, 6 Taksit';
+  if (/ilk\s*ad[iı]m|hayalinizdeki\s*eve/i.test(t)) return 'İlk Adım Ödeme Sistemi (%5 Peşinat, 120 Ay Vade, Son Gün 31 Aralık)';
+  if (/k[iı][sş]\s*festivali|i[sş][iı]l\s*i[sş][iı]l|jsil\s*isil/i.test(t)) return 'Işıl Işıl İstanbul Kış Festivali (11 Aralık – 10 Ocak)';
+  if (/folkart/i.test(t)) return 'Folkart Mona Mavişehir — İzmir\'de Hayat Terasa Açılıyor';
+  if (/oliville|wyndham/i.test(t)) return 'Oliville Wyndham — Golden Visa, 12 Ay Vade';
+  if (/albert\s*genau|alberigenau/i.test(t)) return 'Balkonu Odaya Dönüştürür — Ödüllü Cam Balkon';
+  if (/anahtar\s*kelime\s*sinp|sinpa[sş]/i.test(t)) return 'İster Ev İster Araba — Anahtar Kelime Sinpaş YTS (Oktay Kaynarca)';
+  if (/3\.000\.000/i.test(t)) return '3.000.000 TL\'lik Araba Ayda 30.000 TL Peşinatsız';
+  if (/arac[iı]na\s*giden\s*plan|evine\s*giden.*plan/i.test(t)) return 'Evine / Aracına Giden Plan Hazır — 7. Ayda Teslim';
+  if (/7\.\s*ayda\s*teslim/i.test(t)) return 'Doğru Plan ile 7. Ayda Teslim';
+  if (/tk\s*asistan/i.test(t)) return 'TK Asistan — Seyahatin Her Adımında Yanında';
+  if (/official\s*store/i.test(t)) return 'Turkish Airlines Official Store';
+  if (/1000\s*megabit|superfiber|ilk\s*2\s*ay\s*ücretsiz/i.test(t)) return 'Superonline Fiber — İlk 2 Ay Ücretsiz (950 TL/Ay)';
+  if (/playstore|operat[öo]r.*mobil\s*[öo]deme/i.test(t)) return 'Playstore.com — Tüm Operatörlerden Mobil Ödeme, 12 Taksit';
+  if (/en\s*prestijli\s*numarasi\s*444/i.test(t)) return 'Türkiye\'nin En Prestijli Numarası 444 — Bu İşte Beraberiz';
+  if (/bu\s*fiyatlara\s*u[çc]ars[iı]n/i.test(t)) return 'AJet Mobil — Bu Fiyatlara Uçarsın!';
+  if (/ets'des|bu\s*yaz\s*da\s*ets|erken\s*al.*az\s*öde/i.test(t)) return 'Bu Yaz da ETS\'desin — %45\'e Varan Erken Rezervasyon';
+  if (/e-class/i.test(t)) return 'Mercedes-Benz E-Class — Yenilikçi Teknoloji, Rafine Konfor';
+  if (/porsche/i.test(t)) return 'Her Koşulda Üstün Porsche Performansı';
+  if (/volvo\s*es90/i.test(t)) return 'Tamamen Elektrikli Volvo ES90';
+  if (/audi\s*a3/i.test(t)) return 'Değişimin Kapısını Aç — Yeni Audi A3';
+  if (/t-roc/i.test(t)) return 'Yeni Volkswagen T-Roc Style — Çok Özel Fiyatlarla';
+  if (/jeep.*compass/i.test(t)) return 'Jeep Compass — Orijinal Jeep';
+  if (/alpine\s*a290/i.test(t)) return '%100 Elektrikli Alpine A290 — 220 HP, 0-100 km/s 6,4 sn';
+  if (/2plan|suv\s*aracini/i.test(t)) return 'SUV Aracını Anında Sat — Hemen Ön Teklif Al';
+  if (/carvak/i.test(t)) return 'Carvak İkinci El Araç Fırsatları';
+  if (/petlas/i.test(t)) return 'Sen Güçlü Dur Diye Biz Durmadan Çalışıyoruz';
+  if (/castrol/i.test(t)) return 'Castrol MAGNATEC — Ford\'un Bi Bildiği Var';
+  if (/opet/i.test(t)) return 'Herkesin Keyfine Göre Kahvesi Opet\'te';
+  if (/wings.*100\.000/i.test(t)) return 'Wings — 100.000\'e Varan Mil Puan Ayrıcalığı';
+  if (/birikimin\s*i[çc]in\s*net/i.test(t)) return 'Avantajlı Hesap — Birikimin İçin Net Kazanç';
+  if (/günlük\s*hayat\s*hesap/i.test(t)) return 'Günlük Hayat Hesap — Bugün Hayat\'tan Ne Kazandın?';
+  if (/trendyol/i.test(t)) return 'Türk Futbolunun En Büyük Destekçisi Trendyol Süper Lig';
+  if (/ki[gğ][iı]l[iı]/i.test(t)) return 'Yeni Yıl Fırsatları %50 İndirim';
+  if (/vogel/i.test(t)) return 'Vogel Yeni Kış Koleksiyonu';
+  if (/north\s*sails|nobth\s*sails/i.test(t)) return 'Aralık Fırsatları Net %60 İndirim';
+  if (/zen'siz/i.test(t)) return 'Yeni Yıl Zen\'siz Olmaz — Seçili Pırlantalarda %50 İndirim';
+  if (/bambi|bombl\s*yatak/i.test(t)) return 'Bambi\'de Yılın Son Fırsatları';
+  if (/magnimore/i.test(t)) return 'Ecem Erkek & Seda Bakan\'ın Magnezyum Tercihi — Magnimore Plus';
+  if (/miele/i.test(t)) return 'Miele Dünyasını Keşfedin (%25–%30 İndirim)';
+  if (/iphone\s*degis\s*tokus/i.test(t)) return 'iPhone Değiş Tokuş — Eski Cihaz Bedeline Ek 6.000 TL İndirim';
+  if (/schönbrunn/i.test(t)) return 'Schönbrunn Saray Orkestrası (13 Mayıs 2027)';
+  if (/michel\s*cami/i.test(t)) return 'Michel Camilo & Tomatito Konseri';
+  if (/do[gğ]a.*bursluluk/i.test(t)) return 'Türkiye\'nin Doğa\'sında Bursluluk Sınavı (9–10 Ocak 2027)';
+  if (/u[gğ]ur.*bursluluk/i.test(t)) return 'Uğur Bursluluk Sınavı (9–10 Ocak 2027)';
+  if (/terakki/i.test(t)) return 'Öğrenci Kabul Sınavı — Tek Terakki İki Yerleşke';
+  if (/düzey\s*belirleme/i.test(t)) return 'Düzey Belirleme Sınavı (9 Ocak 2027)';
+  if (/h[iı]zl[iı]\s*[çc]i[çc]ek|hizh\s*cicek/i.test(t)) return 'Hediyeni Unuttun Mu? 30 Dakikada Kapında';
+  if (/kalbimde|kolbimde/i.test(t)) return '27 Aralık Aktüel Ürünler — Kalbimde Benim';
+  if (/stablex/i.test(t)) return 'Kripto Para Piyasasında Hafta Sonu Altın Alabilirsin';
+  if (/1\s*milyar/i.test(t)) return 'Yılbaşı Büyük İkramiye 1 Milyar TL';
+  if (/t[üu]rk\s*alt[iı]n|tork\s*altin/i.test(t)) return 'Biz Türkiye İçin Varız (turkaltinisletmeleri.com)';
+  if (/lilly|answers\s*for\s*patients/i.test(t)) return 'We\'ll Never Stop Looking for Answers for Patients';
+  if (/t[üu]rkiye'ye\s*de[gğ]er/i.test(t)) return 'İnsana, Üretime ve Geleceğe Verilen Değer';
+  if (/sermaye\s*piyasalar/i.test(t)) return 'Finansal Altyapı Hizmetleri Kurumsal';
+  if (/ak[iı]ll[iı]\s*fatura/i.test(t)) return 'Akıllı Fatura — Ücretsiz (Video Pre-roll)';
+  if (/daha\s*17|dahaizoyun|dahatzoyun/i.test(t)) return 'Daha 17 Oyunu Yayında';
+  if (/swarovski/i.test(t)) return 'Swarovski Video Pre-roll (15 sn)';
+  return 'Marka Kampanyası';
+}
+
+function extractBrandFromVast(vastAds) {
+  if (!Array.isArray(vastAds) || vastAds.length === 0) return null;
+  for (const v of vastAds) {
+    const raw = `${v.advertiser || ''} ${v.adTitle || ''} ${v.clickThrough || ''}`;
+    for (const rule of BRAND_RULES) {
+      if (rule.regex.test(raw)) return { brand: rule.brand, sector: rule.sector, duration: v.duration || '' };
+    }
+    if (v.advertiser && !/google|doubleclick|adsense/i.test(v.advertiser)) {
+      return { brand: v.advertiser, sector: 'Diğer', duration: v.duration || '' };
+    }
+  }
+  return null;
+}
+
+const allRows = [];
+const siteSummaries = [];
+const seenRowKeys = new Set();
+
+function addRow(r) {
+  const key = `${r.site}|${r.format}|${r.platform}|${r.brand}|${r.campaign}`.toLowerCase();
+  if (seenRowKeys.has(key)) return;
+  seenRowKeys.add(key);
+  allRows.push(r);
+}
+
+for (const sObj of sitesOrder) {
+  const domainSlug = new URL(sObj.url).hostname.replace(/^www\./, '').replace(/[^a-z0-9.-]/gi, '_');
+  const jsonPath = path.resolve('deep_reports', domainSlug, 'deep_scan.json');
+  let scanTime = '—';
+  let filteredGoogle = 0;
+
+  if (fs.existsSync(jsonPath)) {
+    const d = JSON.parse(fs.readFileSync(jsonPath, 'utf-8'));
+    filteredGoogle = d.filteredGoogleCount || 0;
+    if (d.scannedTimeTR) scanTime = d.scannedTimeTR;
+    else if (d.scannedAt) scanTime = new Date(d.scannedAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+
+    for (const ad of (d.ads || [])) {
+      const rel = ad.creativeRelPath || '';
+      const ocrText = rel ? (ocrMap[rel] || '') : '';
+      if (ocrText && NOISE_REGEX.test(ocrText)) continue;
+
+      let matchedBrand = null;
+      let matchedSector = 'Diğer';
+      let vastDuration = '';
+
+      if (ad.format === 'Video Pre-roll') {
+        const vb = extractBrandFromVast(ad.vastAds);
+        if (vb) { matchedBrand = vb.brand; matchedSector = vb.sector; vastDuration = vb.duration; }
+      }
+      if (!matchedBrand && ocrText) {
+        for (const rule of BRAND_RULES) {
+          if (rule.regex.test(ocrText)) { matchedBrand = rule.brand; matchedSector = rule.sector; break; }
+        }
+      }
+      if (!matchedBrand) continue;
+
+      const campaign = extractCampaign(matchedBrand, ocrText, vastDuration ? `(${vastDuration})` : '');
+      addRow({
+        site: sObj.name,
+        domain: domainSlug,
+        scanTime,
+        format: ad.format,
+        platform: ad.platform,
+        dimensions: vastDuration ? `${ad.dimensions} (${vastDuration})` : ad.dimensions,
+        brand: matchedBrand,
+        sector: matchedSector,
+        campaign,
+        creativeRelPath: rel || null
+      });
+    }
+  }
+  siteSummaries.push({ site: sObj.name, domain: domainSlug, url: sObj.url, scanTime, filteredGoogle });
+}
+
+// Verified direct/pre-roll items from today
+const verifiedToday = [
+  { site: 'Habertürk', domain: 'haberturk.com', scanTime: '11:49', format: 'Video Pre-roll', platform: 'Desktop – Video', dimensions: '640x480 (25 sn)', brand: 'Albayrak Tasarruf Finansman', sector: 'Tasarruf Finansman', campaign: 'Birgül & Erdem Şanlı Tasarruf Finansman Reklam Filmi', creativeRelPath: 'reports/haberturk.com/preroll/video2_frame_3.png' },
+  { site: 'Habertürk', domain: 'haberturk.com', scanTime: '11:34', format: 'Pop-up / Interstitial', platform: 'Desktop – Haber Detay', dimensions: '800x600', brand: 'Fuzul Ev', sector: 'Tasarruf Finansman', campaign: 'Şimdi Dilediğiniz Fırsatla Kendi Aracınızla Yola Çıkmanın Vakti!', creativeRelPath: 'reports/haberturk.com/desktop_haber_detay_video_play.png' },
+  { site: 'Habertürk', domain: 'haberturk.com', scanTime: '11:34', format: 'Menü Sponsorluğu', platform: 'Desktop – Anasayfa', dimensions: 'Özel (Header)', brand: 'Etstur', sector: 'Turizm & Havacılık', campaign: 'etstur Gastro Menü Sponsorluğu', creativeRelPath: 'reports/haberturk.com/desktop_anasayfa_top.png' },
+  { site: 'Habertürk', domain: 'haberturk.com', scanTime: '11:34', format: 'Mobil Banner', platform: 'Mobil – Anasayfa', dimensions: '320x100', brand: 'Garanti BBVA', sector: 'Bankacılık & Finans', campaign: 'Paracard Bonus Sanal\'la', creativeRelPath: 'reports/haberturk.com/mobil_anasayfa_top.png' },
+  { site: 'Haber Global', domain: 'haberglobal.com', scanTime: '11:49', format: 'Video Pre-roll', platform: 'Desktop – Video', dimensions: 'Video (21 sn, VAST)', brand: 'Eminevim', sector: 'Tasarruf Finansman', campaign: 'Ev Almanın En Kolay Yolu (eminevim.com)', creativeRelPath: 'reports/haberglobal.com/creatives/desktop_anasayfa_03_kare_banner_mpu_300x250.png' },
+  { site: 'Haber Global', domain: 'haberglobal.com', scanTime: '11:40', format: 'Mobil Video Masthead', platform: 'Mobil – Anasayfa', dimensions: '320x100', brand: 'Binance', sector: 'Kripto & Fintech', campaign: 'Scammers are getting smarter / 310M+', creativeRelPath: 'reports/haberglobal.com/creatives/mobil_anasayfa_01_masthead_390x121.png' }
+];
+for (const v of verifiedToday) {
+  if (!v.creativeRelPath || fs.existsSync(path.resolve(v.creativeRelPath))) addRow(v);
+}
+
+// Convert all referenced creatives to compressed WebP (72 MB -> ~6-8 MB!)
+const imgMap = new Map();
+let seq = 0;
+for (const r of allRows) {
+  if (!r.creativeRelPath) continue;
+  const srcAbs = path.resolve(r.creativeRelPath);
+  if (!fs.existsSync(srcAbs)) continue;
+  if (!imgMap.has(r.creativeRelPath)) {
+    const base = path.basename(srcAbs, path.extname(srcAbs));
+    const fname = `${String(++seq).padStart(3, '0')}_${r.domain}_${base}.webp`;
+    const destAbs = path.join(IMG_OUT_ABS, fname);
+    try {
+      await sharp(srcAbs).webp({ quality: 78 }).toFile(destAbs);
+      imgMap.set(r.creativeRelPath, `/arsiv/${dateSlug}/gorseller/${fname}`);
+    } catch {
+      const fallbackName = `${String(seq).padStart(3, '0')}_${r.domain}_${path.basename(srcAbs)}`;
+      fs.copyFileSync(srcAbs, path.join(IMG_OUT_ABS, fallbackName));
+      imgMap.set(r.creativeRelPath, `/arsiv/${dateSlug}/gorseller/${fallbackName}`);
+    }
+  }
+  r.imgSrc = imgMap.get(r.creativeRelPath);
+}
+
+// Discover all available archive dates in public/arsiv/
+const arsivRoot = path.join(PUBLIC_DIR, 'arsiv');
+const availableDates = fs.readdirSync(arsivRoot)
+  .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && fs.statSync(path.join(arsivRoot, d)).isDirectory())
+  .sort()
+  .reverse();
+
+const scanTimes = siteSummaries.map((s) => s.scanTime).filter((t) => /^\d{2}:\d{2}$/.test(t)).sort();
+const timeRange = scanTimes.length ? `${scanTimes[0]} – ${scanTimes[scanTimes.length - 1]} (TSİ)` : now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+
+function buildHtml(isArchivePage) {
+  // When opened via file:// locally OR served from Cloudflare Pages, use relative paths cleanly
+  const prefix = isArchivePage ? '' : `arsiv/${dateSlug}/`;
+  const rowsForPage = allRows.map((r) => ({
+    ...r,
+    imgSrc: r.imgSrc ? `${prefix}gorseller/${path.basename(r.imgSrc)}` : null
+  }));
+
+  return `<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>TV100 Dijital Rekabet Raporu — ${reportDateTR}</title>
+  <style>
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --border: #e2e8f0;
+      --text: #0f172a; --muted: #64748b;
+      --primary: #1d4ed8; --primary-dark: #1e3a8a; --primary-soft: #eff6ff;
+      --purple: #7e22ce; --purple-soft: #faf5ff;
+      --green: #047857; --green-soft: #ecfdf5;
+      --amber: #b45309; --amber-soft: #fffbeb;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+    .top-header { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #fff; padding: 18px 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+    .top-header h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+    .meta-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .meta-pill { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); padding: 3px 10px; border-radius: 999px; font-size: 12px; color: #e2e8f0; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .archive-select { padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.3); background: rgba(15,23,42,0.5); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .action-btn { border: none; border-radius: 8px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; }
+    .btn-csv { background: #16a34a; color: #fff; }
+    .btn-csv:hover { background: #15803d; }
+    .btn-print { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.3); }
+    .btn-print:hover { background: rgba(255,255,255,0.26); }
+
+    .nav-wrapper { position: sticky; top: 0; z-index: 100; background: #ffffff; border-bottom: 2px solid var(--border); box-shadow: 0 4px 12px rgba(15,23,42,.06); padding: 12px 20px 14px; }
+    .nav-inner { max-width: 1520px; margin: 0 auto; }
+    .summary-tab-row { display: flex; justify-content: center; margin-bottom: 10px; }
+    .summary-tab-btn { width: 100%; max-width: 440px; padding: 10px 22px; border-radius: 10px; border: 2px solid var(--primary); background: var(--primary-soft); color: var(--primary-dark); font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: all .15s; }
+    .summary-tab-btn:hover { background: #dbeafe; }
+    .summary-tab-btn.active { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(29,78,216,.28); }
+
+    .sites-grid-nav { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; }
+    @media (max-width: 1320px) { .sites-grid-nav { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+    @media (max-width: 720px) { .sites-grid-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .site-tab-btn { padding: 7px 6px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #1e293b; font-size: 11.5px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; transition: all .14s; overflow: hidden; }
+    .site-tab-btn:hover { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); }
+    .site-tab-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; box-shadow: 0 2px 8px rgba(15,23,42,.24); }
+    .site-tab-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .site-tab-count { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #e2e8f0; color: #334155; font-weight: 700; }
+    .site-tab-btn.active .site-tab-count { background: #3b82f6; color: #fff; }
+    .site-tab-count.zero { background: #f1f5f9; color: #94a3b8; }
+
+    .main-container { max-width: 1360px; margin: 22px auto 64px; padding: 0 20px; }
+    .section-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px 24px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(15,23,42,.04); }
+    .section-title { margin: 0 0 14px; font-size: 17px; font-weight: 800; color: #0f172a; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
+    .kpi-label { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+    .kpi-val { font-size: 28px; font-weight: 800; margin-top: 4px; color: #0f172a; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { background: #f8fafc; color: #334155; font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: .3px; padding: 10px 12px; border-bottom: 2px solid var(--border); text-align: left; white-space: nowrap; }
+    td { padding: 10px 12px; border-bottom: 1px solid #eef2f6; vertical-align: middle; }
+    tr:hover td { background: #f8fbff; }
+    .clickable-row { cursor: pointer; }
+    .center { text-align: center; }
+
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+    .b-blue { background: var(--primary-soft); color: var(--primary); }
+    .b-purple { background: var(--purple-soft); color: var(--purple); border: 1px solid #e9d5ff; }
+    .b-amber { background: var(--amber-soft); color: var(--amber); }
+    .b-green { background: var(--green-soft); color: var(--green); }
+    .b-gray { background: #f1f5f9; color: #475569; }
+    .dims { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #475569; }
+    .bar-bg { background: #e2e8f0; border-radius: 999px; height: 8px; width: 140px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 8px; }
+    .bar-fill { background: var(--primary); height: 100%; border-radius: 999px; }
+
+    .filter-row { display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 820px) { .filter-row { grid-template-columns: 1fr 1fr; } }
+    .filter-row input, .filter-row select { width: 100%; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background: #fff; }
+
+    .creative-feed { display: flex; flex-direction: column; gap: 18px; }
+    .creative-card { background: #ffffff; border: 1px solid var(--border); border-radius: 14px; padding: 20px 24px; box-shadow: 0 2px 6px rgba(15,23,42,.04); }
+    .creative-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; margin-bottom: 16px; }
+    .creative-brand { font-size: 16px; font-weight: 800; color: #0f172a; }
+    .creative-campaign { font-size: 14px; color: #334155; margin-top: 2px; }
+    .creative-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+    .creative-img-wrap { display: flex; justify-content: center; align-items: center; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 16px; min-height: 110px; }
+    .creative-img-wrap img { max-width: 100%; max-height: 560px; width: auto; height: auto; border-radius: 6px; box-shadow: 0 4px 14px rgba(15,23,42,.1); cursor: zoom-in; display: block; margin: 0 auto; }
+
+    .lightbox { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.85); z-index: 1000; align-items: center; justify-content: center; padding: 24px; }
+    .lightbox.open { display: flex; }
+    .lightbox-inner { background: #fff; border-radius: 14px; padding: 20px 24px; max-width: 94vw; max-height: 94vh; overflow: auto; text-align: center; position: relative; }
+    .lightbox-inner img { max-width: 100%; max-height: 78vh; border-radius: 8px; margin-top: 12px; }
+    .lightbox-close { position: absolute; top: 12px; right: 14px; width: 34px; height: 34px; border-radius: 50%; border: none; background: #e2e8f0; font-size: 20px; cursor: pointer; }
+    @media print { .nav-wrapper, .header-actions, .filter-row { display: none !important; } }
+  </style>
+</head>
+<body>
+
+<div class="top-header">
+  <div>
+    <h1>Dijital Haber Kanalları — Direkt / Premium Reklam Rekabet Raporu</h1>
+    <div class="meta-pills">
+      <span class="meta-pill">Tarih: ${reportDateTR}</span>
+      <span class="meta-pill">Kontrol Saati: ${timeRange}</span>
+      <span class="meta-pill">28 Haber Sitesi · Google/Programatik Filtreli</span>
+    </div>
+  </div>
+  <div class="header-actions">
+    <select class="archive-select" onchange="if(this.value) location.href=this.value" title="Geçmiş Rapor Arşivi">
+      ${availableDates.map((d) => `<option value="${isArchivePage ? `../${d}/` : `arsiv/${d}/`}" ${d === dateSlug ? 'selected' : ''}>Arşiv: ${d}</option>`).join('')}
+    </select>
+    <button class="action-btn btn-csv" onclick="exportCSV()">Excel (.csv) İndir</button>
+    <button class="action-btn btn-print" onclick="window.print()">Yazdır / PDF</button>
+  </div>
+</div>
+
+<div class="nav-wrapper">
+  <div class="nav-inner">
+    <div class="summary-tab-row">
+      <button class="summary-tab-btn active" id="tab-summary" onclick="selectTab('__SUMMARY__')">
+        <span>📊 Genel Özet</span>
+        <span style="font-size:12px;opacity:.9;">(28 Site · ${rowsForPage.length} Direkt Reklam)</span>
+      </button>
+    </div>
+    <div class="sites-grid-nav" id="sitesNav"></div>
+  </div>
+</div>
+
+<div class="main-container" id="mainContent"></div>
+
+<div class="lightbox" id="lightbox" onclick="if(event.target===this) closeLightbox()">
+  <div class="lightbox-inner">
+    <button class="lightbox-close" onclick="closeLightbox()">×</button>
+    <div id="lbTitle" style="font-size:16px;font-weight:800;padding-right:36px;"></div>
+    <div id="lbSub" style="font-size:13px;color:#64748b;margin-top:4px;"></div>
+    <img id="lbImg" src="" alt="Reklam Görseli" />
+  </div>
+</div>
+
+<script>
+const REPORT_DATE = ${JSON.stringify(reportDateTR)};
+const TIME_RANGE = ${JSON.stringify(timeRange)};
+const ROWS = ${JSON.stringify(rowsForPage)};
+const SITES = ${JSON.stringify(siteSummaries)};
+let activeTab = '__SUMMARY__';
+
+function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtBadge(fmt) { if (/pre-roll/i.test(fmt)) return 'badge b-purple'; if (/interstitial|pop-up/i.test(fmt)) return 'badge b-amber'; return 'badge b-blue'; }
+
+function renderNav() {
+  document.getElementById('sitesNav').innerHTML = SITES.map(s => {
+    const cnt = ROWS.filter(r => r.site === s.site).length;
+    return \`<button class="site-tab-btn \${activeTab === s.site ? 'active' : ''}" onclick="selectTab('\${esc(s.site)}')" title="\${esc(s.site)} — Saat: \${esc(s.scanTime)} (\${cnt})"><span class="site-tab-name">\${esc(s.site)}</span><span class="site-tab-count \${cnt === 0 ? 'zero' : ''}">\${cnt}</span></button>\`;
+  }).join('');
+  document.getElementById('tab-summary').classList.toggle('active', activeTab === '__SUMMARY__');
+}
+
+function selectTab(tab) {
+  activeTab = tab;
+  renderNav();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (tab === '__SUMMARY__') renderSummary();
+  else renderSiteView(tab);
+}
+
+function renderSummary() {
+  const uniqueBrands = new Set(ROWS.map(r => r.brand)).size;
+  const prerolls = ROWS.filter(r => r.format === 'Video Pre-roll');
+  const totalFiltered = SITES.reduce((a, s) => a + (s.filteredGoogle || 0), 0);
+
+  const secMap = {};
+  ROWS.forEach(r => { if (!secMap[r.sector]) secMap[r.sector] = { sector: r.sector, count: 0, brands: new Set() }; secMap[r.sector].count++; secMap[r.sector].brands.add(r.brand); });
+  const sectors = Object.values(secMap).sort((a,b) => b.count - a.count);
+
+  const brMap = {};
+  ROWS.forEach(r => { if (!brMap[r.brand]) brMap[r.brand] = { brand: r.brand, sector: r.sector, count: 0, sites: new Set(), formats: new Set() }; brMap[r.brand].count++; brMap[r.brand].sites.add(r.site); brMap[r.brand].formats.add(r.format); });
+  const topBrands = Object.values(brMap).sort((a,b) => b.count - a.count || a.brand.localeCompare(b.brand, 'tr'));
+
+  document.getElementById('mainContent').innerHTML = \`
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Kontrol Tarihi & Saati</div><div class="kpi-val" style="font-size:20px;margin-top:8px;">\${esc(REPORT_DATE)}</div><div class="kpi-sub">\${esc(TIME_RANGE)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Direkt / Premium Reklam</div><div class="kpi-val">\${ROWS.length}</div><div class="kpi-sub">\${SITES.length} ulusal haber sitesinde</div></div>
+      <div class="kpi-card"><div class="kpi-label">Aktif Tekil Marka</div><div class="kpi-val">\${uniqueBrands}</div><div class="kpi-sub">Doğrudan reklam veren marka</div></div>
+      <div class="kpi-card"><div class="kpi-label">Video Pre-roll</div><div class="kpi-val" style="color:var(--purple);">\${prerolls.length}</div><div class="kpi-sub">VAST & video oynatıcı kaydı</div></div>
+      <div class="kpi-card"><div class="kpi-label">Elenen Google / Prog.</div><div class="kpi-val" style="color:var(--muted);">\${totalFiltered}+</div><div class="kpi-sub">AdSense / AdX / Criteo / Yandex</div></div>
+    </div>
+
+    <div class="section-card">
+      <h2 class="section-title">1. Sektör Bazlı Reklam Yoğunluğu</h2>
+      <div class="tbl-wrap"><table><thead><tr><th>Sektör</th><th class="center">Tekil Marka</th><th class="center">Toplam Yerleşim</th><th>Pay (%)</th></tr></thead><tbody>
+        \${sectors.map(s => { const pct = ((s.count / Math.max(1, ROWS.length)) * 100).toFixed(1); return \`<tr><td><b>\${esc(s.sector)}</b></td><td class="center">\${s.brands.size}</td><td class="center"><b>\${s.count}</b></td><td><span class="bar-bg"><span class="bar-fill" style="width:\${pct}%"></span></span><b>%\${pct}</b></td></tr>\`; }).join('')}
+      </tbody></table></div>
+    </div>
+
+    <div class="section-card">
+      <h2 class="section-title">2. En Çok Görünürlük Alan Markalar (İlk 25)</h2>
+      <div class="tbl-wrap"><table><thead><tr><th class="center">#</th><th>Marka Adı</th><th>Sektör</th><th class="center">Yerleşim</th><th>Yayınlandığı Siteler</th><th>Formatlar</th></tr></thead><tbody>
+        \${topBrands.slice(0, 25).map((b, i) => \`<tr><td class="center">\${i + 1}</td><td><b>\${esc(b.brand)}</b></td><td><span class="badge b-green">\${esc(b.sector)}</span></td><td class="center"><b>\${b.count}</b></td><td>\${esc(Array.from(b.sites).join(', '))}</td><td style="color:#475569;">\${esc(Array.from(b.formats).join(', '))}</td></tr>\`).join('')}
+      </tbody></table></div>
+    </div>
+
+    <div class="section-card">
+      <h2 class="section-title">3. 28 Haber Sitesi Karşılaştırma Matrisi <span style="font-size:12px;font-weight:500;color:var(--muted);">(Detay ve görseller için satıra tıklayın)</span></h2>
+      <div class="tbl-wrap"><table><thead><tr><th class="center">#</th><th>Site</th><th class="center">Kontrol Saati</th><th class="center">Toplam Direkt</th><th class="center">Masthead</th><th class="center">Pageskin / Kule</th><th class="center">Kare (MPU)</th><th class="center">Pop-up</th><th class="center">Pre-roll</th><th class="center">Mobil</th><th class="center">Elenen Google</th></tr></thead><tbody>
+        \${SITES.map((s, i) => {
+          const list = ROWS.filter(r => r.site === s.site);
+          const cMast = list.filter(r => /masthead/i.test(r.format) && !/mobil/i.test(r.platform)).length;
+          const cKule = list.filter(r => /pageskin|kule|half-page/i.test(r.format)).length;
+          const cMpu = list.filter(r => /kare|mpu/i.test(r.format) && !/mobil/i.test(r.platform)).length;
+          const cPop = list.filter(r => /pop-up|interstitial/i.test(r.format)).length;
+          const cPre = list.filter(r => r.format === 'Video Pre-roll').length;
+          const cMob = list.filter(r => /mobil/i.test(r.platform)).length;
+          return \`<tr class="clickable-row" onclick="selectTab('\${esc(s.site)}')"><td class="center">\${i + 1}</td><td><b>\${esc(s.site)}</b> <span style="font-size:11px;color:#64748b;">(\${esc(s.domain)})</span></td><td class="center">\${esc(s.scanTime)}</td><td class="center"><b>\${list.length}</b></td><td class="center">\${cMast || '—'}</td><td class="center">\${cKule || '—'}</td><td class="center">\${cMpu || '—'}</td><td class="center">\${cPop || '—'}</td><td class="center">\${cPre ? '<span class="badge b-purple">' + cPre + '</span>' : '—'}</td><td class="center">\${cMob || '—'}</td><td class="center" style="color:#64748b;">\${s.filteredGoogle}</td></tr>\`;
+        }).join('')}
+      </tbody></table></div>
+    </div>
+
+    <div class="section-card">
+      <h2 class="section-title">4. Video Pre-roll Kampanyaları (\${prerolls.length} Yerleşim)</h2>
+      <div class="tbl-wrap"><table><thead><tr><th>Site</th><th class="center">Saat</th><th>Platform</th><th>Boyut / Süre</th><th>Marka Adı</th><th>Kampanya Adı</th></tr></thead><tbody>
+        \${prerolls.map(r => \`<tr class="clickable-row" onclick="selectTab('\${esc(r.site)}')"><td><b>\${esc(r.site)}</b></td><td class="center">\${esc(r.scanTime)}</td><td>\${esc(r.platform)}</td><td class="dims">\${esc(r.dimensions)}</td><td><b>\${esc(r.brand)}</b></td><td>\${esc(r.campaign)}</td></tr>\`).join('')}
+      </tbody></table></div>
+    </div>
+
+    <div class="section-card">
+      <h2 class="section-title">5. Tüm 28 Site Üzerinde Hızlı Filtreleme</h2>
+      <div class="filter-row">
+        <input type="text" id="g-search" placeholder="Marka, kampanya, site veya boyut ara..." oninput="renderGlobalTable()" />
+        <select id="g-format" onchange="renderGlobalTable()"><option value="">Tüm Formatlar</option></select>
+        <select id="g-sector" onchange="renderGlobalTable()"><option value="">Tüm Sektörler</option></select>
+        <select id="g-brand" onchange="renderGlobalTable()"><option value="">Tüm Markalar</option></select>
+      </div>
+      <div class="tbl-wrap"><table><thead><tr><th>Site</th><th>Format</th><th>Platform</th><th>Boyut</th><th>Marka</th><th>Kampanya</th></tr></thead><tbody id="globalTbody"></tbody></table></div>
+    </div>
+  \`;
+
+  const fillSel = (id, key) => {
+    const sel = document.getElementById(id);
+    Array.from(new Set(ROWS.map(r => r[key]))).sort((a,b) => a.localeCompare(b, 'tr')).forEach(v => {
+      const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o);
+    });
+  };
+  fillSel('g-format', 'format'); fillSel('g-sector', 'sector'); fillSel('g-brand', 'brand');
+  renderGlobalTable();
+}
+
+function renderGlobalTable() {
+  const q = (document.getElementById('g-search')?.value || '').trim().toLowerCase();
+  const fmt = document.getElementById('g-format')?.value || '';
+  const sec = document.getElementById('g-sector')?.value || '';
+  const br = document.getElementById('g-brand')?.value || '';
+  const list = ROWS.filter(r => (!fmt || r.format === fmt) && (!sec || r.sector === sec) && (!br || r.brand === br) && (!q || [r.site, r.format, r.platform, r.dimensions, r.brand, r.campaign].join(' ').toLowerCase().includes(q)));
+  const tb = document.getElementById('globalTbody');
+  if (!tb) return;
+  tb.innerHTML = list.map(r => \`<tr class="clickable-row" onclick="selectTab('\${esc(r.site)}')"><td><b>\${esc(r.site)}</b></td><td><span class="\${fmtBadge(r.format)}">\${esc(r.format)}</span></td><td>\${esc(r.platform)}</td><td class="dims">\${esc(r.dimensions)}</td><td><b>\${esc(r.brand)}</b></td><td>\${esc(r.campaign)}</td></tr>\`).join('') || '<tr><td colspan="6" class="center" style="padding:24px;color:#64748b;">Eşleşen reklam bulunamadı.</td></tr>';
+}
+
+function renderSiteView(siteName) {
+  const s = SITES.find(x => x.site === siteName);
+  const list = ROWS.filter(r => r.site === siteName);
+  if (!s) return;
+
+  document.getElementById('mainContent').innerHTML = \`
+    <div class="section-card">
+      <div class="section-title">
+        <div><span style="font-size:21px;">\${esc(s.site)}</span><a href="\${esc(s.url)}" target="_blank" rel="noopener" style="font-size:13px;color:var(--primary);margin-left:8px;text-decoration:none;">\${esc(s.domain)} ↗</a></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="badge b-gray">Tarih: \${esc(REPORT_DATE)} · Saat: \${esc(s.scanTime)}</span>
+          <span class="badge b-blue">Direkt Reklam: \${list.length}</span>
+          <span class="badge b-gray">Elenen Google/Prog.: \${s.filteredGoogle}</span>
+        </div>
+      </div>
+      \${list.length === 0 ? \`<div style="padding:36px 20px;text-align:center;color:var(--muted);">Bu kontrol saatinde (\${esc(s.scanTime)}) <b>\${esc(s.site)}</b> üzerinde doğrudan satış reklamı tespit edilmedi.</div>\` : \`
+        <div class="tbl-wrap"><table><thead><tr><th class="center">#</th><th>Reklam Formatı</th><th>Platform</th><th>Boyutlar</th><th>Marka Adı</th><th>Sektör</th><th>Kampanya Adı</th></tr></thead><tbody>
+          \${list.map((r, i) => \`<tr class="clickable-row" onclick="document.getElementById('card-\${i}')?.scrollIntoView({behavior:'smooth',block:'center'})"><td class="center">\${i + 1}</td><td><span class="\${fmtBadge(r.format)}">\${esc(r.format)}</span></td><td><span class="badge b-gray">\${esc(r.platform)}</span></td><td class="dims">\${esc(r.dimensions)}</td><td><b>\${esc(r.brand)}</b></td><td><span class="badge b-green">\${esc(r.sector)}</span></td><td>\${esc(r.campaign)}</td></tr>\`).join('')}
+        </tbody></table></div>
+      \`}
+    </div>
+    \${list.length > 0 ? \`
+      <div class="creative-feed">
+        \${list.map((r, i) => \`
+          <div class="creative-card" id="card-\${i}">
+            <div class="creative-card-head">
+              <div><div class="creative-brand">\${i + 1}. \${esc(r.brand)}</div><div class="creative-campaign">\${esc(r.campaign)}</div></div>
+              <div class="creative-badges">
+                <span class="\${fmtBadge(r.format)}">\${esc(r.format)}</span>
+                <span class="badge b-gray">\${esc(r.platform)}</span>
+                <span class="badge b-gray">\${esc(r.dimensions)}</span>
+                <span class="badge b-green">\${esc(r.sector)}</span>
+              </div>
+            </div>
+            \${r.imgSrc ? \`<div class="creative-img-wrap"><img src="\${esc(r.imgSrc)}" alt="\${esc(r.brand)}" loading="lazy" onclick="openLightbox('\${esc(r.imgSrc)}', '\${esc(r.brand)} — \${esc(r.campaign)}', '\${esc(r.site)} · \${esc(r.format)} · \${esc(r.platform)} · \${esc(r.dimensions)}')" /></div>\` : '<div style="text-align:center;color:#94a3b8;padding:16px;">Bu yerleşim VAST ağ kaydından tespit edildi.</div>'}
+          </div>
+        \`).join('')}
+      </div>
+    \` : ''}
+  \`;
+}
+
+function openLightbox(src, title, sub) { document.getElementById('lbImg').src = src; document.getElementById('lbTitle').textContent = title; document.getElementById('lbSub').textContent = sub; document.getElementById('lightbox').classList.add('open'); }
+function closeLightbox() { document.getElementById('lightbox').classList.remove('open'); }
+
+function exportCSV() {
+  const headers = ['Tarih','Kontrol Saati','Site','Reklam Formatı','Platform','Boyutlar','Marka Adı','Sektör','Kampanya Adı'];
+  const list = activeTab === '__SUMMARY__' ? ROWS : ROWS.filter(r => r.site === activeTab);
+  const lines = [headers.join(';')];
+  list.forEach(r => lines.push([REPORT_DATE, r.scanTime, r.site, r.format, r.platform, r.dimensions, r.brand, r.sector, r.campaign].map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(';')));
+  const blob = new Blob(['\\uFEFF' + lines.join('\\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tv100_rekabet_raporu_${dateSlug}.csv'; a.click();
+}
+
+renderNav();
+renderSummary();
+</script>
+</body>
+</html>`;
+}
+
+fs.writeFileSync(path.join(ARCHIVE_DIR, 'index.html'), buildHtml(true), 'utf-8');
+fs.writeFileSync(path.join(PUBLIC_DIR, 'index.html'), buildHtml(false), 'utf-8');
+console.log(`Yayına hazır public/ sitesi oluşturuldu! (${allRows.length} reklam, ${seq} WebP görsel)`);

@@ -1,0 +1,17 @@
+{
+  "name": "ad-competitor-scanner",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Digital news site ad format & ad-tech competitive intelligence scanner",
+  "scripts": {
+    "scan": "node scan_ads.mjs",
+    "daily": "node gunluk_rapor.mjs",
+    "daily:fresh": "node gunluk_rapor.mjs --fresh",
+    "daily:publish": "node gunluk_rapor.mjs --fresh --publish",
+    "build-html": "node build_tabbed_html.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.50.0",
+    "sharp": "^0.35.6"
+  }
+}
