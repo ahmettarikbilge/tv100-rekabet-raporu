@@ -39,9 +39,13 @@
     .sites-grid-nav { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; }
     @media (max-width: 1320px) { .sites-grid-nav { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
     @media (max-width: 720px) { .sites-grid-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-    .site-tab-btn { padding: 7px 6px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #1e293b; font-size: 11.5px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; transition: all .14s; overflow: hidden; }
+    .site-tab-btn { padding: 7px 6px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #1e293b; font-size: 11.5px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center; transition: all .14s; overflow: hidden; }
     .site-tab-btn:hover { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); }
     .site-tab-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; box-shadow: 0 2px 8px rgba(15,23,42,.24); }
+    .site-tab-top { display: flex; align-items: center; justify-content: center; gap: 4px; max-width: 100%; }
+    .site-favicon { width: 15px; height: 15px; border-radius: 3px; flex-shrink: 0; object-fit: contain; background: #fff; }
+    .site-favicon-lg { width: 24px; height: 24px; border-radius: 5px; vertical-align: middle; margin-right: 8px; object-fit: contain; background: #fff; border: 1px solid #e2e8f0; padding: 2px; }
+    .site-favicon-sm { width: 16px; height: 16px; border-radius: 3px; vertical-align: middle; margin-right: 6px; object-fit: contain; }
     .site-tab-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     .site-tab-count { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #e2e8f0; color: #334155; font-weight: 700; }
     .site-tab-btn.active .site-tab-count { background: #3b82f6; color: #fff; }
@@ -146,12 +150,14 @@ const SITES = [{"site":"Sabah","domain":"sabah.com.tr","url":"https://www.sabah.
 let activeTab = '__SUMMARY__';
 
 function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function favUrl(domain) { return 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(domain) + '&sz=64'; }
+function favImg(domain, cls) { return '<img class="' + cls + '" src="' + favUrl(domain) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'" />'; }
 function fmtBadge(fmt) { if (/pre-roll/i.test(fmt)) return 'badge b-purple'; if (/interstitial|pop-up/i.test(fmt)) return 'badge b-amber'; return 'badge b-blue'; }
 
 function renderNav() {
   document.getElementById('sitesNav').innerHTML = SITES.map(s => {
     const cnt = ROWS.filter(r => r.site === s.site).length;
-    return `<button class="site-tab-btn ${activeTab === s.site ? 'active' : ''}" onclick="selectTab('${esc(s.site)}')" title="${esc(s.site)} — Saat: ${esc(s.scanTime)} (${cnt})"><span class="site-tab-name">${esc(s.site)}</span><span class="site-tab-count ${cnt === 0 ? 'zero' : ''}">${cnt}</span></button>`;
+    return `<button class="site-tab-btn ${activeTab === s.site ? 'active' : ''}" onclick="selectTab('${esc(s.site)}')" title="${esc(s.site)} — Saat: ${esc(s.scanTime)} (${cnt})"><span class="site-tab-top">${favImg(s.domain, 'site-favicon')}<span class="site-tab-name">${esc(s.site)}</span></span><span class="site-tab-count ${cnt === 0 ? 'zero' : ''}">${cnt}</span></button>`;
   }).join('');
   document.getElementById('tab-summary').classList.toggle('active', activeTab === '__SUMMARY__');
 }
@@ -211,7 +217,7 @@ function renderSummary() {
           const cPop = list.filter(r => /pop-up|interstitial/i.test(r.format)).length;
           const cPre = list.filter(r => r.format === 'Video Pre-roll').length;
           const cMob = list.filter(r => /mobil/i.test(r.platform)).length;
-          return `<tr class="clickable-row" onclick="selectTab('${esc(s.site)}')"><td class="center">${i + 1}</td><td><b>${esc(s.site)}</b> <span style="font-size:11px;color:#64748b;">(${esc(s.domain)})</span></td><td class="center">${esc(s.scanTime)}</td><td class="center"><b>${list.length}</b></td><td class="center">${cMast || '—'}</td><td class="center">${cKule || '—'}</td><td class="center">${cMpu || '—'}</td><td class="center">${cPop || '—'}</td><td class="center">${cPre ? '<span class="badge b-purple">' + cPre + '</span>' : '—'}</td><td class="center">${cMob || '—'}</td><td class="center" style="color:#64748b;">${s.filteredGoogle}</td></tr>`;
+          return `<tr class="clickable-row" onclick="selectTab('${esc(s.site)}')"><td class="center">${i + 1}</td><td>${favImg(s.domain, 'site-favicon-sm')}<b>${esc(s.site)}</b> <span style="font-size:11px;color:#64748b;">(${esc(s.domain)})</span></td><td class="center">${esc(s.scanTime)}</td><td class="center"><b>${list.length}</b></td><td class="center">${cMast || '—'}</td><td class="center">${cKule || '—'}</td><td class="center">${cMpu || '—'}</td><td class="center">${cPop || '—'}</td><td class="center">${cPre ? '<span class="badge b-purple">' + cPre + '</span>' : '—'}</td><td class="center">${cMob || '—'}</td><td class="center" style="color:#64748b;">${s.filteredGoogle}</td></tr>`;
         }).join('')}
       </tbody></table></div>
     </div>
@@ -219,7 +225,7 @@ function renderSummary() {
     <div class="section-card">
       <h2 class="section-title">4. Video Pre-roll Kampanyaları (${prerolls.length} Yerleşim)</h2>
       <div class="tbl-wrap"><table><thead><tr><th>Site</th><th class="center">Saat</th><th>Platform</th><th>Boyut / Süre</th><th>Marka Adı</th><th>Kampanya Adı</th></tr></thead><tbody>
-        ${prerolls.map(r => `<tr class="clickable-row" onclick="selectTab('${esc(r.site)}')"><td><b>${esc(r.site)}</b></td><td class="center">${esc(r.scanTime)}</td><td>${esc(r.platform)}</td><td class="dims">${esc(r.dimensions)}</td><td><b>${esc(r.brand)}</b></td><td>${esc(r.campaign)}</td></tr>`).join('')}
+        ${prerolls.map(r => `<tr class="clickable-row" onclick="selectTab('${esc(r.site)}')"><td>${favImg(r.domain, 'site-favicon-sm')}<b>${esc(r.site)}</b></td><td class="center">${esc(r.scanTime)}</td><td>${esc(r.platform)}</td><td class="dims">${esc(r.dimensions)}</td><td><b>${esc(r.brand)}</b></td><td>${esc(r.campaign)}</td></tr>`).join('')}
       </tbody></table></div>
     </div>
 
@@ -253,7 +259,7 @@ function renderGlobalTable() {
   const list = ROWS.filter(r => (!fmt || r.format === fmt) && (!sec || r.sector === sec) && (!br || r.brand === br) && (!q || [r.site, r.format, r.platform, r.dimensions, r.brand, r.campaign].join(' ').toLowerCase().includes(q)));
   const tb = document.getElementById('globalTbody');
   if (!tb) return;
-  tb.innerHTML = list.map(r => `<tr class="clickable-row" onclick="selectTab('${esc(r.site)}')"><td><b>${esc(r.site)}</b></td><td><span class="${fmtBadge(r.format)}">${esc(r.format)}</span></td><td>${esc(r.platform)}</td><td class="dims">${esc(r.dimensions)}</td><td><b>${esc(r.brand)}</b></td><td>${esc(r.campaign)}</td></tr>`).join('') || '<tr><td colspan="6" class="center" style="padding:24px;color:#64748b;">Eşleşen reklam bulunamadı.</td></tr>';
+  tb.innerHTML = list.map(r => `<tr class="clickable-row" onclick="selectTab('${esc(r.site)}')"><td>${favImg(r.domain, 'site-favicon-sm')}<b>${esc(r.site)}</b></td><td><span class="${fmtBadge(r.format)}">${esc(r.format)}</span></td><td>${esc(r.platform)}</td><td class="dims">${esc(r.dimensions)}</td><td><b>${esc(r.brand)}</b></td><td>${esc(r.campaign)}</td></tr>`).join('') || '<tr><td colspan="6" class="center" style="padding:24px;color:#64748b;">Eşleşen reklam bulunamadı.</td></tr>';
 }
 
 function renderSiteView(siteName) {
@@ -264,7 +270,7 @@ function renderSiteView(siteName) {
   document.getElementById('mainContent').innerHTML = `
     <div class="section-card">
       <div class="section-title">
-        <div><span style="font-size:21px;">${esc(s.site)}</span><a href="${esc(s.url)}" target="_blank" rel="noopener" style="font-size:13px;color:var(--primary);margin-left:8px;text-decoration:none;">${esc(s.domain)} ↗</a></div>
+        <div>${favImg(s.domain, 'site-favicon-lg')}<span style="font-size:21px;vertical-align:middle;">${esc(s.site)}</span><a href="${esc(s.url)}" target="_blank" rel="noopener" style="font-size:13px;color:var(--primary);margin-left:8px;text-decoration:none;vertical-align:middle;">${esc(s.domain)} ↗</a></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <span class="badge b-gray">Tarih: ${esc(REPORT_DATE)} · Saat: ${esc(s.scanTime)}</span>
           <span class="badge b-blue">Direkt Reklam: ${list.length}</span>
