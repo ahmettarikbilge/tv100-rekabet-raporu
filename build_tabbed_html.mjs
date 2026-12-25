@@ -17,7 +17,7 @@ fs.mkdirSync(IMG_OUT_ABS, { recursive: true });
 // robots.txt (keep out of search engines while publicly viewable via direct link)
 fs.writeFileSync(path.join(PUBLIC_DIR, 'robots.txt'), 'User-agent: *\nDisallow: /\n', 'utf-8');
 
-const NOISE_REGEX = /tüm çerezleri kabul|çerez ayarlarına git|çerez politikası|cerez\(cookie\)|gerez politikas|gerezlerle ilgili|kvkk ve gdpr|google'da takip edin|tercih edilen kaynaklar|bildirimlere izin ver|size bildirim göndermek|daha\s*\|\s*sonra\s*\|\s*izin|engelle\s*\|\s*izin\s*ver|nadirgold|rgold 22|siteye git|occasion|oscasioon|tchibo|honor x9e|semrush|ilaçsız yaşam|üm[iı]t akta[sş]|troy \*|festive stay|golden horn|amazon dan alin|google news|visit site|fxpro|sponsorlu i[çg]erik|sponsortu i|rmod|carle small|carle uzanmali|jlcpcb|yer ayirtin|google cloud|festo|epi[ck]ooler|solingen|wexta|habertürk app/i;
+const NOISE_REGEX = /tüm çerezleri kabul|çerez ayarlarına git|çerez politikası|cerez\(cookie\)|gerez politikas|gerezlerle ilgili|kvkk ve gdpr|google'da takip edin|tercih edilen kaynaklar|bildirimlere izin ver|size bildirim göndermek|daha\s*\|\s*sonra\s*\|\s*izin|engelle\s*\|\s*izin\s*ver|nadirgold|rgold 22|siteye git|occasion|oscasioon|tchibo|honor x9e|semrush|ilaçsız yaşam|üm[iı]t akta[sş]|troy \*|festive stay|golden horn|amazon dan alin|google news|visit site|fxpro|sponsorlu i[çg]erik|sponsortu i|rmod|carle small|carle uzanmali|jlcpcb|yer ayirtin|google cloud|festo|epi[ck]ooler|solingen|wexta|habertürk app|\|\s*(?:ad|d)\s*[:⋮]\s*\||\bad\s*[:⋮]\s*\|/i;
 
 const BRAND_RULES = [
   { regex: /garanti\s*bbv|guranti\s*be|tami\s*(fiziki\s*)?pos|paracard\s*bonus|miles&smiles.*garanti|iphone\s*kirala/i, brand: 'Garanti BBVA', sector: 'Bankacılık & Finans' },
@@ -26,7 +26,7 @@ const BRAND_RULES = [
   { regex: /kat[iı]l[iı]m\s*emekl|atilim\s*emekl|erken\s*bes/i, brand: 'Katılım Emeklilik', sector: 'Sigorta & BES' },
   { regex: /hayat\s*finans|günlük\s*hayat\s*hesap|birikimin\s*i[çc]in\s*net\s*kazan/i, brand: 'Hayat Finans', sector: 'Bankacılık & Finans' },
   { regex: /vak[iı]f\s*kat[iı]l[iı]m|vaki[ef]m.*40\.000|kif\s*katilim|emeklilere.*40\.000/i, brand: 'Vakıf Katılım', sector: 'Bankacılık & Finans' },
-  { regex: /vak[iı]fbank|türkiye'ye\s*de[gğ]er/i, brand: 'VakıfBank', sector: 'Bankacılık & Finans' },
+  { regex: /vak[iı]fbank|vakrfbank|valofbank|türkiye'ye\s*de[gğ]er|\bvinov\b/i, brand: 'VakıfBank', sector: 'Bankacılık & Finans' },
   { regex: /kuveytt[üu]rk|kuueytt[üu]rk|ceb[iı]mpos|bana\s*göre\s*bankacılık/i, brand: 'Kuveyt Türk', sector: 'Bankacılık & Finans' },
   { regex: /dünya\s*kat[iı]l[iı]m/i, brand: 'Dünya Katılım Bankası', sector: 'Bankacılık & Finans' },
   { regex: /emlak\s*kat[iı]l[iı]m|kat[iı]l[iı]m\s*finans\s*sekt[öo]r|katilimevim\s*ve\s*birevim/i, brand: 'Emlak Katılım (Katılımevim & Birevim)', sector: 'Tasarruf Finansman' },
@@ -189,6 +189,8 @@ function extractCampaign(brand, ocrText, vastInfo = '') {
   if (/t[üu]rk\s*alt[iı]n|tork\s*altin/i.test(t)) return 'Biz Türkiye İçin Varız (turkaltinisletmeleri.com)';
   if (/lilly|answers\s*for\s*patients/i.test(t)) return 'We\'ll Never Stop Looking for Answers for Patients';
   if (/t[üu]rkiye'ye\s*de[gğ]er/i.test(t)) return 'İnsana, Üretime ve Geleceğe Verilen Değer';
+  if (/vinov/i.test(t)) return 'VakıfBank Vinov İş Yeri Mobil — Tahsilatlar Artık Cebinizde';
+  if (/metal\s*kredi\s*kart|reserve/i.test(t)) return 'VakıfBank Metal Kredi Kartları — Her Anınızı Özel Yaşayın';
   if (/sermaye\s*piyasalar/i.test(t)) return 'Finansal Altyapı Hizmetleri Kurumsal';
   if (/ak[iı]ll[iı]\s*fatura/i.test(t)) return 'Akıllı Fatura — Ücretsiz (Video Pre-roll)';
   if (/daha\s*17|dahaizoyun|dahatzoyun/i.test(t)) return 'Daha 17 Oyunu Yayında';
@@ -301,9 +303,9 @@ async function hasGoogleAdChoices(imgPath) {
     }
     if (teal >= 14 && teal <= 130) return true;
 
-    // 2. Check top-right 110x34 strip for white-box Google (i) [:] / (i) [x] badge
+    // 2. Check top-right 110x130 strip (also catches vertically-centered 970x90 Google banners inside 970x250 containers)
     const cw = Math.min(110, meta.width);
-    const ch = Math.min(34, meta.height);
+    const ch = Math.min(130, meta.height);
     const { data } = await img.extract({ left: meta.width - cw, top: 0, width: cw, height: ch }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     for (let wy = 0; wy <= ch - 16; wy += 2) {
       for (let wx = 0; wx <= cw - 20; wx += 2) {

@@ -10,6 +10,8 @@ if (forceFresh) {
   console.log('[1/4] Eski tarama önbellekleri temizleniyor (--fresh)...');
   const deepRoot = path.resolve('deep_reports');
   if (fs.existsSync(deepRoot)) {
+    const ocrCache = path.join(deepRoot, 'all_deep_ocr.json');
+    if (fs.existsSync(ocrCache)) fs.unlinkSync(ocrCache);
     for (const d of fs.readdirSync(deepRoot)) {
       const f = path.join(deepRoot, d, 'deep_scan.json');
       if (fs.existsSync(f)) fs.unlinkSync(f);
