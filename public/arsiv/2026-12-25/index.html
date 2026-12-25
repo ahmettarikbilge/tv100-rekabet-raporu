@@ -163,6 +163,7 @@
     /* Mobile-only compact sticky bar & drawer */
     .mobile-nav-bar { display: none; }
     .mobile-drawer-backdrop { display: none; }
+    .mob-site-acc { display: none; }
 
     @media (max-width: 768px) {
       .top-header { padding: 12px 14px; gap: 8px; }
@@ -244,6 +245,53 @@
       .creative-img-wrap { display: flex; justify-content: center; background: #fafafa; padding: 6px; }
       .lightbox-inner { min-width: 0; width: 94vw; padding: 14px; }
       .match-chip { padding: 7px 10px; }
+
+      /* Mobile-only simplified tables & site accordion */
+      .desk-site-tbl { display: none; }
+      .mob-site-acc {
+        display: block;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface-soft);
+        overflow: hidden;
+      }
+      .mob-site-acc summary {
+        list-style: none;
+        padding: 10px 12px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--ink);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .mob-site-acc summary::-webkit-details-marker { display: none; }
+      .mob-site-acc summary::after {
+        content: '▾';
+        font-size: 13px;
+        color: var(--muted);
+        transition: transform .15s;
+      }
+      .mob-site-acc[open] summary::after { transform: rotate(180deg); }
+      .mob-site-acc .tbl-wrap { background: #fff; border-top: 1px solid var(--border); }
+      .tbl-site-mob td { padding: 8px 10px; font-size: 12px; }
+      .tbl-site-mob td:first-child { white-space: nowrap; }
+
+      /* Yönetici Özeti -> En Çok Görünen Markalar (sadece Marka Adı + Yayınlandığı Siteler) */
+      .tbl-brands th:nth-child(1), .tbl-brands td:nth-child(1),
+      .tbl-brands th:nth-child(3), .tbl-brands td:nth-child(3),
+      .tbl-brands th:nth-child(4), .tbl-brands td:nth-child(4),
+      .tbl-brands th:nth-child(6), .tbl-brands td:nth-child(6) { display: none; }
+      .tbl-brands th, .tbl-brands td { padding: 9px 8px; }
+      .tbl-brands td:nth-child(2) { white-space: nowrap; vertical-align: top; }
+      .tbl-brands td:nth-child(5) { font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
+
+      /* Yönetici Özeti -> Sektör Dağılımı (sadece Sektör + Toplam Yerleşim) */
+      .tbl-sectors th:nth-child(2), .tbl-sectors td:nth-child(2),
+      .tbl-sectors th:nth-child(4), .tbl-sectors td:nth-child(4) { display: none; }
+      .tbl-sectors th, .tbl-sectors td { padding: 10px 8px; }
+      .tbl-sectors th:nth-child(3), .tbl-sectors td:nth-child(3) { text-align: right; font-size: 14px; color: var(--ink); }
     }
 
     .sites-grid-nav { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 5px; }
@@ -719,7 +767,7 @@ function renderSummary() {
     bodyHtml = `
       <div class="section-card">
         <h2 class="section-title">1. En Çok Görünen Markalar (İlk 30) <span style="font-size:12px;font-weight:400;color:var(--muted);">(Görsellerini görmek için bir markaya tıklayın)</span></h2>
-        <div class="tbl-wrap"><table><thead><tr><th class="center">#</th><th>Marka Adı</th><th>Sektör</th><th class="center">Yerleşim</th><th>Yayınlandığı Siteler</th><th>Formatlar</th></tr></thead><tbody>
+        <div class="tbl-wrap"><table class="tbl-brands"><thead><tr><th class="center">#</th><th>Marka Adı</th><th>Sektör</th><th class="center">Yerleşim</th><th>Yayınlandığı Siteler</th><th>Formatlar</th></tr></thead><tbody>
           ${topBrands.slice(0, 30).map((b, i) => `<tr class="clickable-row" onclick="jumpToVisualFilter('brand', '${esc(b.brand)}')"><td class="center">${i + 1}</td><td>${brandFav(b.brand)}<b>${esc(b.brand)}</b></td><td>${secBadge(b.sector)}</td><td class="center"><b>${b.count}</b></td><td>${esc(Array.from(b.sites).join(', '))}</td><td style="color:var(--text-secondary);">${esc(Array.from(b.formats).join(', '))}</td></tr>`).join('')}
         </tbody></table></div>
       </div>
@@ -728,7 +776,7 @@ function renderSummary() {
     bodyHtml = `
       <div class="section-card">
         <h2 class="section-title">2. Sektör Dağılımı <span style="font-size:12px;font-weight:400;color:var(--muted);">(Görsellerini görmek için bir sektöre tıklayın)</span></h2>
-        <div class="tbl-wrap"><table><thead><tr><th>Sektör</th><th class="center">Tekil Marka</th><th class="center">Toplam Yerleşim</th><th>Pay (%)</th></tr></thead><tbody>
+        <div class="tbl-wrap"><table class="tbl-sectors"><thead><tr><th>Sektör</th><th class="center">Tekil Marka</th><th class="center">Toplam Yerleşim</th><th>Pay (%)</th></tr></thead><tbody>
           ${sectors.map(s => { const pct = ((s.count / Math.max(1, ROWS.length)) * 100).toFixed(1); const sc = secColor(s.sector); return `<tr class="clickable-row" onclick="jumpToVisualFilter('sector', '${esc(s.sector)}')"><td>${secBadge(s.sector)}</td><td class="center">${s.brands.size}</td><td class="center"><b>${s.count}</b></td><td><span class="bar-bg"><span class="bar-fill" style="width:${pct}%;background:${sc.bar};"></span></span><b>%${pct}</b></td></tr>`; }).join('')}
         </tbody></table></div>
       </div>
@@ -850,9 +898,15 @@ function renderSiteView(siteName) {
         </div>
       </div>
       ${list.length === 0 ? `<div style="padding:36px 20px;text-align:center;color:var(--muted);">Bu kontrol saatinde (${esc(s.scanTime)}) <b>${esc(s.site)}</b> üzerinde doğrudan satış reklamı tespit edilmedi.</div>` : `
-        <div class="tbl-wrap"><table><thead><tr><th class="center">#</th><th>Reklam Formatı</th><th>Platform</th><th>Boyutlar</th><th>Marka Adı</th><th>Sektör</th><th>Kampanya Adı</th></tr></thead><tbody>
+        <div class="tbl-wrap desk-site-tbl"><table><thead><tr><th class="center">#</th><th>Reklam Formatı</th><th>Platform</th><th>Boyutlar</th><th>Marka Adı</th><th>Sektör</th><th>Kampanya Adı</th></tr></thead><tbody>
           ${list.map((r, i) => `<tr class="clickable-row" onclick="document.getElementById('card-${i}')?.scrollIntoView({behavior:'smooth',block:'center'})"><td class="center">${i + 1}</td><td><span class="${fmtBadge(r.format)}">${esc(r.format)}</span></td><td><span class="badge b-gray">${esc(r.platform)}</span></td><td class="dims">${esc(r.dimensions)}</td><td>${brandFav(r.brand)}<b>${esc(r.brand)}</b></td><td>${secBadge(r.sector)}</td><td>${esc(r.campaign)}</td></tr>`).join('')}
         </tbody></table></div>
+        <details class="mob-site-acc">
+          <summary>Özet Listeyi Göster (${list.length} Reklam)</summary>
+          <div class="tbl-wrap"><table class="tbl-site-mob"><thead><tr><th>Marka Adı</th><th>Kampanya</th></tr></thead><tbody>
+            ${list.map((r, i) => `<tr class="clickable-row" onclick="document.getElementById('card-${i}')?.scrollIntoView({behavior:'smooth',block:'center'})"><td>${brandFav(r.brand)}<b>${esc(r.brand)}</b></td><td>${esc(r.campaign)}</td></tr>`).join('')}
+          </tbody></table></div>
+        </details>
       `}
     </div>
     ${list.length > 0 ? `
