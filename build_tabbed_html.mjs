@@ -663,9 +663,24 @@ function buildHtml(isArchivePage) {
 
     .lightbox { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.82); z-index: 1000; align-items: center; justify-content: center; padding: 24px; }
     .lightbox.open { display: flex; }
-    .lightbox-inner { background: #fff; border-radius: 8px; padding: 18px 22px; max-width: 94vw; max-height: 94vh; overflow: auto; text-align: center; position: relative; }
-    .lightbox-inner img { max-width: 100%; max-height: 78vh; border-radius: 4px; margin-top: 12px; }
-    .lightbox-close { position: absolute; top: 10px; right: 12px; width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--border); background: #fff; font-size: 18px; cursor: pointer; }
+    .lightbox-inner { background: #fff; border-radius: 10px; padding: 20px 24px; max-width: 94vw; max-height: 94vh; width: auto; min-width: min(92vw, 560px); overflow: auto; text-align: center; position: relative; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+    .lightbox-inner img { max-width: 100%; max-height: 62vh; border-radius: 4px; margin: 12px auto 0; display: block; border: 1px solid var(--border); }
+    .lightbox-close { position: absolute; top: 12px; right: 14px; width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--border); background: #fff; font-size: 18px; cursor: pointer; }
+    .lightbox-matches { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); text-align: left; }
+    .lightbox-matches-title { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .35px; color: var(--muted); margin-bottom: 8px; }
+    .match-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .match-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 6px;
+      border: 1px solid var(--border-strong); background: #f9fafb;
+      font-size: 12px; font-weight: 600; color: var(--text);
+      cursor: pointer; transition: all .12s;
+    }
+    .match-chip:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .match-chip span.m-sub { font-weight: 400; font-size: 11px; opacity: .75; }
+    .view-toggle { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden; }
+    .view-toggle button { border: none; background: #fff; padding: 5px 11px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .view-toggle button.active { background: var(--ink); color: #fff; }
     @media print { .nav-wrapper, .header-actions, .filter-row { display: none !important; } }
   </style>
 </head>
@@ -706,9 +721,10 @@ function buildHtml(isArchivePage) {
 <div class="lightbox" id="lightbox" onclick="if(event.target===this) closeLightbox()">
   <div class="lightbox-inner">
     <button class="lightbox-close" onclick="closeLightbox()">×</button>
-    <div id="lbTitle" style="font-size:16px;font-weight:800;padding-right:36px;"></div>
-    <div id="lbSub" style="font-size:13px;color:#64748b;margin-top:4px;"></div>
+    <div id="lbTitle" style="font-size:15.5px;font-weight:700;padding-right:36px;color:#111827;"></div>
+    <div id="lbSub" style="font-size:12.5px;color:#6b7280;margin-top:4px;"></div>
     <img id="lbImg" src="" alt="Reklam Görseli" />
+    <div class="lightbox-matches" id="lbMatches"></div>
   </div>
 </div>
 
@@ -718,6 +734,31 @@ const TIME_RANGE = ${JSON.stringify(timeRange)};
 const ROWS = ${JSON.stringify(rowsForPage)};
 const SITES = ${JSON.stringify(siteSummaries)};
 let activeTab = '__SUMMARY__';
+let globalViewMode = 'visual';
+
+const SECTOR_COLORS = {
+  'Bankacılık & Finans':     { bg: '#eff6ff', fg: '#1e40af', bd: '#bfdbfe', bar: '#1d4ed8' },
+  'Tasarruf Finansman':      { bg: '#ecfdf5', fg: '#065f46', bd: '#a7f3d0', bar: '#059669' },
+  'Teknoloji & Elektronik':  { bg: '#f5f3ff', fg: '#5b21b6', bd: '#ddd6fe', bar: '#7c3aed' },
+  'Gayrimenkul & AVM':       { bg: '#fffbeb', fg: '#92400e', bd: '#fde68a', bar: '#d97706' },
+  'Otomotiv & Akaryakıt':    { bg: '#fef2f2', fg: '#991b1b', bd: '#fecaca', bar: '#dc2626' },
+  'Turizm & Havacılık':      { bg: '#f0fdfa', fg: '#0f766e', bd: '#99f6e4', bar: '#0d9488' },
+  'Telekomünikasyon':        { bg: '#f0f9ff', fg: '#0369a1', bd: '#bae6fd', bar: '#0284c7' },
+  'Sigorta & BES':           { bg: '#fdf2f8', fg: '#9d174d', bd: '#fbcfe8', bar: '#db2777' },
+  'E-Ticaret & Perakende':   { bg: '#fff7ed', fg: '#9a3412', bd: '#fed7aa', bar: '#ea580c' },
+  'Moda & Perakende':        { bg: '#faf5ff', fg: '#6b21a8', bd: '#e9d5ff', bar: '#9333ea' },
+  'Eğitim':                  { bg: '#f0fdf4', fg: '#166534', bd: '#bbf7d0', bar: '#16a34a' },
+  'Sağlık & İlaç':           { bg: '#fefce8', fg: '#854d0e', bd: '#fef08a', bar: '#ca8a04' },
+  'Kripto & Fintech':        { bg: '#eef2ff', fg: '#3730a3', bd: '#c7d2fe', bar: '#4f46e5' },
+  'Holding & Kurumsal':      { bg: '#f8fafc', fg: '#334155', bd: '#cbd5e1', bar: '#475569' },
+  'Kültür & Sanat':          { bg: '#fdf4ff', fg: '#86198f', bd: '#f5d0fe', bar: '#a21caf' },
+  'Yapı & Ev':               { bg: '#f7fee7', fg: '#3f6212', bd: '#d9f99d', bar: '#65a30d' }
+};
+function secColor(sec) { return SECTOR_COLORS[sec] || { bg: '#f3f4f6', fg: '#374151', bd: '#e5e7eb', bar: '#4b5563' }; }
+function secBadge(sec) {
+  const c = secColor(sec);
+  return '<span class="badge" style="background:' + c.bg + ';color:' + c.fg + ';border-color:' + c.bd + ';">' + esc(sec) + '</span>';
+}
 
 function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function favUrl(domain) { return 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(domain) + '&sz=64'; }
@@ -765,14 +806,14 @@ function renderSummary() {
     <div class="section-card">
       <h2 class="section-title">1. Sektör Bazlı Reklam Yoğunluğu</h2>
       <div class="tbl-wrap"><table><thead><tr><th>Sektör</th><th class="center">Tekil Marka</th><th class="center">Toplam Yerleşim</th><th>Pay (%)</th></tr></thead><tbody>
-        \${sectors.map(s => { const pct = ((s.count / Math.max(1, ROWS.length)) * 100).toFixed(1); return \`<tr><td><b>\${esc(s.sector)}</b></td><td class="center">\${s.brands.size}</td><td class="center"><b>\${s.count}</b></td><td><span class="bar-bg"><span class="bar-fill" style="width:\${pct}%"></span></span><b>%\${pct}</b></td></tr>\`; }).join('')}
+        \${sectors.map(s => { const pct = ((s.count / Math.max(1, ROWS.length)) * 100).toFixed(1); const sc = secColor(s.sector); return \`<tr><td>\${secBadge(s.sector)}</td><td class="center">\${s.brands.size}</td><td class="center"><b>\${s.count}</b></td><td><span class="bar-bg"><span class="bar-fill" style="width:\${pct}%;background:\${sc.bar};"></span></span><b>%\${pct}</b></td></tr>\`; }).join('')}
       </tbody></table></div>
     </div>
 
     <div class="section-card">
       <h2 class="section-title">2. En Çok Görünürlük Alan Markalar (İlk 25)</h2>
       <div class="tbl-wrap"><table><thead><tr><th class="center">#</th><th>Marka Adı</th><th>Sektör</th><th class="center">Yerleşim</th><th>Yayınlandığı Siteler</th><th>Formatlar</th></tr></thead><tbody>
-        \${topBrands.slice(0, 25).map((b, i) => \`<tr><td class="center">\${i + 1}</td><td><b>\${esc(b.brand)}</b></td><td><span class="badge b-green">\${esc(b.sector)}</span></td><td class="center"><b>\${b.count}</b></td><td>\${esc(Array.from(b.sites).join(', '))}</td><td style="color:#475569;">\${esc(Array.from(b.formats).join(', '))}</td></tr>\`).join('')}
+        \${topBrands.slice(0, 25).map((b, i) => \`<tr><td class="center">\${i + 1}</td><td><b>\${esc(b.brand)}</b></td><td>\${secBadge(b.sector)}</td><td class="center"><b>\${b.count}</b></td><td>\${esc(Array.from(b.sites).join(', '))}</td><td style="color:#475569;">\${esc(Array.from(b.formats).join(', '))}</td></tr>\`).join('')}
       </tbody></table></div>
     </div>
 
@@ -800,14 +841,20 @@ function renderSummary() {
     </div>
 
     <div class="section-card">
-      <h2 class="section-title">5. Tüm 28 Site Üzerinde Hızlı Filtreleme</h2>
+      <h2 class="section-title">
+        <span>5. Görsel & Kampanya Bazlı Filtreleme (Tüm 28 Site)</span>
+        <div class="view-toggle">
+          <button id="vt-visual" class="\${globalViewMode === 'visual' ? 'active' : ''}" onclick="setGlobalView('visual')">Görsel Tangram</button>
+          <button id="vt-table" class="\${globalViewMode === 'table' ? 'active' : ''}" onclick="setGlobalView('table')">Tablo</button>
+        </div>
+      </h2>
       <div class="filter-row">
         <input type="text" id="g-search" placeholder="Marka, kampanya, site veya boyut ara..." oninput="renderGlobalTable()" />
         <select id="g-format" onchange="renderGlobalTable()"><option value="">Tüm Formatlar</option></select>
         <select id="g-sector" onchange="renderGlobalTable()"><option value="">Tüm Sektörler</option></select>
         <select id="g-brand" onchange="renderGlobalTable()"><option value="">Tüm Markalar</option></select>
       </div>
-      <div class="tbl-wrap"><table><thead><tr><th>Site</th><th>Format</th><th>Platform</th><th>Boyut</th><th>Marka</th><th>Kampanya</th></tr></thead><tbody id="globalTbody"></tbody></table></div>
+      <div id="globalResults"></div>
     </div>
   \`;
 
@@ -821,15 +868,57 @@ function renderSummary() {
   renderGlobalTable();
 }
 
+function setGlobalView(mode) {
+  globalViewMode = mode;
+  document.getElementById('vt-visual')?.classList.toggle('active', mode === 'visual');
+  document.getElementById('vt-table')?.classList.toggle('active', mode === 'table');
+  renderGlobalTable();
+}
+
 function renderGlobalTable() {
   const q = (document.getElementById('g-search')?.value || '').trim().toLowerCase();
   const fmt = document.getElementById('g-format')?.value || '';
   const sec = document.getElementById('g-sector')?.value || '';
   const br = document.getElementById('g-brand')?.value || '';
   const list = ROWS.filter(r => (!fmt || r.format === fmt) && (!sec || r.sector === sec) && (!br || r.brand === br) && (!q || [r.site, r.format, r.platform, r.dimensions, r.brand, r.campaign].join(' ').toLowerCase().includes(q)));
-  const tb = document.getElementById('globalTbody');
-  if (!tb) return;
-  tb.innerHTML = list.map(r => \`<tr class="clickable-row" onclick="selectTab('\${esc(r.site)}')"><td>\${favImg(r.domain, 'site-favicon-sm')}<b>\${esc(r.site)}</b></td><td><span class="\${fmtBadge(r.format)}">\${esc(r.format)}</span></td><td>\${esc(r.platform)}</td><td class="dims">\${esc(r.dimensions)}</td><td><b>\${esc(r.brand)}</b></td><td>\${esc(r.campaign)}</td></tr>\`).join('') || '<tr><td colspan="6" class="center" style="padding:24px;color:#64748b;">Eşleşen reklam bulunamadı.</td></tr>';
+  const box = document.getElementById('globalResults');
+  if (!box) return;
+  if (list.length === 0) {
+    box.innerHTML = '<div class="center" style="padding:28px;color:#6b7280;">Eşleşen reklam bulunamadı.</div>';
+    return;
+  }
+
+  if (globalViewMode === 'table') {
+    box.innerHTML = '<div class="tbl-wrap"><table><thead><tr><th>Site</th><th>Format</th><th>Platform</th><th>Boyut</th><th>Marka</th><th>Sektör</th><th>Kampanya</th></tr></thead><tbody>' +
+      list.map(r => {
+        const gIdx = ROWS.indexOf(r);
+        return \`<tr class="clickable-row" onclick="openLightboxByIdx(\${gIdx})"><td>\${favImg(r.domain, 'site-favicon-sm')}<b>\${esc(r.site)}</b></td><td><span class="\${fmtBadge(r.format)}">\${esc(r.format)}</span></td><td>\${esc(r.platform)}</td><td class="dims">\${esc(r.dimensions)}</td><td><b>\${esc(r.brand)}</b></td><td>\${secBadge(r.sector)}</td><td>\${esc(r.campaign)}</td></tr>\`;
+      }).join('') + '</tbody></table></div>';
+  } else {
+    // Visual Tangram mode — show up to 60 matching creatives (or all when filtered)
+    const shown = (q || fmt || sec || br) ? list : list.slice(0, 48);
+    box.innerHTML =
+      (!q && !fmt && !sec && !br && list.length > 48 ? '<div style="font-size:12px;color:#6b7280;margin-bottom:10px;">İlk 48 görsel gösteriliyor — belirli marka/sektör/format görmek için yukarıdan filtreleyin. Görsele tıklayarak hangi sitelerde yayında olduğunu görebilirsiniz.</div>' : '<div style="font-size:12px;color:#6b7280;margin-bottom:10px;">' + shown.length + ' eşleşen reklam görseli — büyütmek ve yayınlandığı tüm siteleri görmek için görsele tıklayın.</div>') +
+      '<div class="creative-feed">' +
+      shown.map(r => {
+        const gIdx = ROWS.indexOf(r);
+        const wMatch = String(r.dimensions || '').match(/^(\\d+)x(\\d+)/);
+        const natW = wMatch ? Math.min(1260, Math.max(200, parseInt(wMatch[1], 10))) : 340;
+        const sc = secColor(r.sector);
+        return \`
+          <div class="creative-card" style="max-width:min(100%, \${natW}px);border-top:3px solid \${sc.bar};">
+            <div class="creative-card-head">
+              <div class="creative-head-top">
+                <span class="creative-brand">\${favImg(r.domain, 'site-favicon-sm')}\${esc(r.brand)}</span>
+                <span class="creative-meta">\${esc(r.site)} · \${esc(r.dimensions)}</span>
+              </div>
+              <div class="creative-campaign">\${esc(r.campaign)}</div>
+            </div>
+            \${r.imgSrc ? \`<div class="creative-img-wrap"><img src="\${esc(r.imgSrc)}" alt="\${esc(r.brand)}" loading="lazy" onclick="openLightboxByIdx(\${gIdx})" /></div>\` : '<div style="text-align:center;color:#9ca3af;padding:14px;font-size:12px;">VAST ağ kaydı</div>'}
+          </div>
+        \`;
+      }).join('') + '</div>';
+  }
 }
 
 function renderSiteView(siteName) {
@@ -849,17 +938,19 @@ function renderSiteView(siteName) {
       </div>
       \${list.length === 0 ? \`<div style="padding:36px 20px;text-align:center;color:var(--muted);">Bu kontrol saatinde (\${esc(s.scanTime)}) <b>\${esc(s.site)}</b> üzerinde doğrudan satış reklamı tespit edilmedi.</div>\` : \`
         <div class="tbl-wrap"><table><thead><tr><th class="center">#</th><th>Reklam Formatı</th><th>Platform</th><th>Boyutlar</th><th>Marka Adı</th><th>Sektör</th><th>Kampanya Adı</th></tr></thead><tbody>
-          \${list.map((r, i) => \`<tr class="clickable-row" onclick="document.getElementById('card-\${i}')?.scrollIntoView({behavior:'smooth',block:'center'})"><td class="center">\${i + 1}</td><td><span class="\${fmtBadge(r.format)}">\${esc(r.format)}</span></td><td><span class="badge b-gray">\${esc(r.platform)}</span></td><td class="dims">\${esc(r.dimensions)}</td><td><b>\${esc(r.brand)}</b></td><td><span class="badge b-green">\${esc(r.sector)}</span></td><td>\${esc(r.campaign)}</td></tr>\`).join('')}
+          \${list.map((r, i) => \`<tr class="clickable-row" onclick="document.getElementById('card-\${i}')?.scrollIntoView({behavior:'smooth',block:'center'})"><td class="center">\${i + 1}</td><td><span class="\${fmtBadge(r.format)}">\${esc(r.format)}</span></td><td><span class="badge b-gray">\${esc(r.platform)}</span></td><td class="dims">\${esc(r.dimensions)}</td><td><b>\${esc(r.brand)}</b></td><td>\${secBadge(r.sector)}</td><td>\${esc(r.campaign)}</td></tr>\`).join('')}
         </tbody></table></div>
       \`}
     </div>
     \${list.length > 0 ? \`
       <div class="creative-feed">
         \${list.map((r, i) => {
-          const wMatch = String(r.dimensions || '').match(/^(\d+)x(\d+)/);
+          const gIdx = ROWS.indexOf(r);
+          const wMatch = String(r.dimensions || '').match(/^(\\d+)x(\\d+)/);
           const natW = wMatch ? Math.min(1260, Math.max(180, parseInt(wMatch[1], 10))) : 360;
+          const sc = secColor(r.sector);
           return \`
-          <div class="creative-card" id="card-\${i}" style="max-width:min(100%, \${natW}px);">
+          <div class="creative-card" id="card-\${i}" style="max-width:min(100%, \${natW}px);border-top:3px solid \${sc.bar};">
             <div class="creative-card-head">
               <div class="creative-head-top">
                 <span class="creative-brand">\${i + 1}. \${esc(r.brand)}</span>
@@ -867,7 +958,7 @@ function renderSiteView(siteName) {
               </div>
               <div class="creative-campaign">\${esc(r.campaign)} <span style="color:#9ca3af;">(\${esc(r.platform)})</span></div>
             </div>
-            \${r.imgSrc ? \`<div class="creative-img-wrap"><img src="\${esc(r.imgSrc)}" alt="\${esc(r.brand)}" loading="lazy" onclick="openLightbox('\${esc(r.imgSrc)}', '\${esc(r.brand)} — \${esc(r.campaign)}', '\${esc(r.site)} · \${esc(r.format)} · \${esc(r.platform)} · \${esc(r.dimensions)}')" /></div>\` : '<div style="text-align:center;color:#9ca3af;padding:14px;font-size:12px;">VAST ağ kaydı</div>'}
+            \${r.imgSrc ? \`<div class="creative-img-wrap"><img src="\${esc(r.imgSrc)}" alt="\${esc(r.brand)}" loading="lazy" onclick="openLightboxByIdx(\${gIdx})" /></div>\` : '<div style="text-align:center;color:#9ca3af;padding:14px;font-size:12px;">VAST ağ kaydı</div>'}
           </div>
         \`; }).join('')}
       </div>
@@ -875,7 +966,43 @@ function renderSiteView(siteName) {
   \`;
 }
 
-function openLightbox(src, title, sub) { document.getElementById('lbImg').src = src; document.getElementById('lbTitle').textContent = title; document.getElementById('lbSub').textContent = sub; document.getElementById('lightbox').classList.add('open'); }
+function openLightboxByIdx(idx) {
+  const r = ROWS[idx];
+  if (!r || !r.imgSrc) return;
+  document.getElementById('lbImg').src = r.imgSrc;
+  document.getElementById('lbTitle').innerHTML = esc(r.brand) + ' — ' + esc(r.campaign) + ' ' + secBadge(r.sector);
+  document.getElementById('lbSub').textContent = r.site + ' · ' + r.format + ' · ' + r.platform + ' · ' + r.dimensions + ' · Saat: ' + r.scanTime;
+
+  // Find all sites running the EXACT same campaign (brand + campaign)
+  const sameCampaign = ROWS.filter(x => x.brand === r.brand && x.campaign === r.campaign);
+  const sameBrandOther = ROWS.filter(x => x.brand === r.brand && x.campaign !== r.campaign);
+
+  // Deduplicate sites for same campaign
+  const campSites = [];
+  const seenCamp = new Set();
+  sameCampaign.forEach(x => {
+    const k = x.site + '|' + x.format;
+    if (!seenCamp.has(k)) { seenCamp.add(k); campSites.push(x); }
+  });
+
+  const brandOnlySites = Array.from(new Set(sameBrandOther.map(x => x.site)));
+
+  let matchHtml = '<div class="lightbox-matches-title">Bu Kampanya Yayında Olduğu Siteler (' + new Set(sameCampaign.map(x => x.site)).size + ' Site · ' + sameCampaign.length + ' Yerleşim)</div>';
+  matchHtml += '<div class="match-chips">' + campSites.map(x =>
+    \`<button class="match-chip" onclick="closeLightbox();selectTab('\${esc(x.site)}')">\${favImg(x.domain, 'site-favicon-sm')}<span>\${esc(x.site)}</span><span class="m-sub">\${esc(x.format)} · \${esc(x.dimensions)}</span></button>\`
+  ).join('') + '</div>';
+
+  if (brandOnlySites.length > 0) {
+    matchHtml += '<div class="lightbox-matches-title" style="margin-top:12px;">' + esc(r.brand) + ' Markasının Diğer Kampanyalarının Görüldüğü Siteler (' + brandOnlySites.length + ' Site)</div>';
+    matchHtml += '<div class="match-chips">' + brandOnlySites.map(siteName => {
+      const sObj = SITES.find(s => s.site === siteName);
+      return \`<button class="match-chip" onclick="closeLightbox();selectTab('\${esc(siteName)}')">\${sObj ? favImg(sObj.domain, 'site-favicon-sm') : ''}<span>\${esc(siteName)}</span></button>\`;
+    }).join('') + '</div>';
+  }
+
+  document.getElementById('lbMatches').innerHTML = matchHtml;
+  document.getElementById('lightbox').classList.add('open');
+}
 function closeLightbox() { document.getElementById('lightbox').classList.remove('open'); }
 
 function exportCSV() {
