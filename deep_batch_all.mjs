@@ -314,6 +314,7 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
       '[id*="vignette" i]', '[id*="interstitial" i]', '[class*="interstitial" i]',
       '[class*="pageskin" i]', '[id*="pageskin" i]',
       '[class*="masthead" i]', '[id*="masthead" i]',
+      '.ek-masthead', '[class*="tepe-reklam" i]', '[class*="ust-reklam" i]',
       '[class*="sponsor" i]', '[id*="sponsor" i]',
       '[class*="reklam" i]', '[id*="reklam" i]'
     ];
