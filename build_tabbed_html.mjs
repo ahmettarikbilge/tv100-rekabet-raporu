@@ -712,20 +712,23 @@ function buildHtml(isArchivePage) {
       .tbl-site-mob td { padding: 8px 10px; font-size: 12px; }
       .tbl-site-mob td:first-child { white-space: nowrap; }
 
-      /* Yönetici Özeti -> En Çok Görünen Markalar (sadece Marka Adı + Yayınlandığı Siteler) */
+      /* Yönetici Özeti -> En Çok Görünen Markalar (sadece Marka Adı + Yayınlandığı Siteler, sıfır yatay scroll) */
+      .tbl-brands { table-layout: fixed; width: 100%; }
       .tbl-brands th:nth-child(1), .tbl-brands td:nth-child(1),
       .tbl-brands th:nth-child(3), .tbl-brands td:nth-child(3),
       .tbl-brands th:nth-child(4), .tbl-brands td:nth-child(4),
       .tbl-brands th:nth-child(6), .tbl-brands td:nth-child(6) { display: none; }
-      .tbl-brands th, .tbl-brands td { padding: 9px 8px; }
-      .tbl-brands td:nth-child(2) { white-space: nowrap; vertical-align: top; }
-      .tbl-brands td:nth-child(5) { font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
+      .tbl-brands th, .tbl-brands td { padding: 9px 7px; white-space: normal; word-break: break-word; vertical-align: top; }
+      .tbl-brands th:nth-child(2), .tbl-brands td:nth-child(2) { width: 42%; font-size: 12.5px; line-height: 1.35; }
+      .tbl-brands th:nth-child(5), .tbl-brands td:nth-child(5) { width: 58%; font-size: 11.5px; line-height: 1.45; color: var(--text-secondary); }
 
       /* Yönetici Özeti -> Sektör Dağılımı (sadece Sektör + Toplam Yerleşim) */
+      .tbl-sectors { table-layout: fixed; width: 100%; }
       .tbl-sectors th:nth-child(2), .tbl-sectors td:nth-child(2),
       .tbl-sectors th:nth-child(4), .tbl-sectors td:nth-child(4) { display: none; }
-      .tbl-sectors th, .tbl-sectors td { padding: 10px 8px; }
-      .tbl-sectors th:nth-child(3), .tbl-sectors td:nth-child(3) { text-align: right; font-size: 14px; color: var(--ink); }
+      .tbl-sectors th, .tbl-sectors td { padding: 10px 8px; white-space: normal; }
+      .tbl-sectors th:nth-child(1), .tbl-sectors td:nth-child(1) { width: 72%; }
+      .tbl-sectors th:nth-child(3), .tbl-sectors td:nth-child(3) { width: 28%; text-align: right; font-size: 14px; color: var(--ink); }
     }
 
     .sites-grid-nav { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 5px; }
