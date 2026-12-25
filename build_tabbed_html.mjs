@@ -681,7 +681,33 @@ function buildHtml(isArchivePage) {
     .view-toggle { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden; }
     .view-toggle button { border: none; background: #fff; padding: 5px 11px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
     .view-toggle button.active { background: var(--ink); color: #fff; }
-    @media print { .nav-wrapper, .header-actions, .filter-row { display: none !important; } }
+    .summary-subnav {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 960px) { .summary-subnav { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .subnav-btn {
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      transition: all .12s;
+    }
+    .subnav-btn:hover { background: #f9fafb; border-color: #9ca3af; color: var(--text); }
+    .subnav-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .subnav-btn .sn-cnt { font-size: 11px; opacity: .75; font-variant-numeric: tabular-nums; }
+    @media print { .nav-wrapper, .header-actions, .filter-row, .summary-subnav { display: none !important; } }
   </style>
 </head>
 <body>
@@ -734,7 +760,9 @@ const TIME_RANGE = ${JSON.stringify(timeRange)};
 const ROWS = ${JSON.stringify(rowsForPage)};
 const SITES = ${JSON.stringify(siteSummaries)};
 let activeTab = '__SUMMARY__';
+let activeSummarySection = 'sectors';
 let globalViewMode = 'visual';
+let pendingGlobalFilter = null;
 
 const SECTOR_COLORS = {
   'Bankacılık & Finans':     { bg: '#eff6ff', fg: '#1e40af', bd: '#bfdbfe', bar: '#1d4ed8' },
@@ -781,6 +809,18 @@ function selectTab(tab) {
   else renderSiteView(tab);
 }
 
+function selectSummarySection(sec) {
+  activeSummarySection = sec;
+  renderSummary();
+}
+
+function jumpToVisualFilter(type, value) {
+  pendingGlobalFilter = { type, value };
+  activeSummarySection = 'visual';
+  globalViewMode = 'visual';
+  renderSummary();
+}
+
 function renderSummary() {
   const uniqueBrands = new Set(ROWS.map(r => r.brand)).size;
   const prerolls = ROWS.filter(r => r.format === 'Video Pre-roll');
@@ -794,78 +834,115 @@ function renderSummary() {
   ROWS.forEach(r => { if (!brMap[r.brand]) brMap[r.brand] = { brand: r.brand, sector: r.sector, count: 0, sites: new Set(), formats: new Set() }; brMap[r.brand].count++; brMap[r.brand].sites.add(r.site); brMap[r.brand].formats.add(r.format); });
   const topBrands = Object.values(brMap).sort((a,b) => b.count - a.count || a.brand.localeCompare(b.brand, 'tr'));
 
+  let bodyHtml = '';
+  if (activeSummarySection === 'sectors') {
+    bodyHtml = \`
+      <div class="section-card">
+        <h2 class="section-title">1. Sektör Bazlı Reklam Yoğunluğu <span style="font-size:12px;font-weight:400;color:var(--muted);">(Görsellerini görmek için bir sektöre tıklayın)</span></h2>
+        <div class="tbl-wrap"><table><thead><tr><th>Sektör</th><th class="center">Tekil Marka</th><th class="center">Toplam Yerleşim</th><th>Pay (%)</th></tr></thead><tbody>
+          \${sectors.map(s => { const pct = ((s.count / Math.max(1, ROWS.length)) * 100).toFixed(1); const sc = secColor(s.sector); return \`<tr class="clickable-row" onclick="jumpToVisualFilter('sector', '\${esc(s.sector)}')"><td>\${secBadge(s.sector)}</td><td class="center">\${s.brands.size}</td><td class="center"><b>\${s.count}</b></td><td><span class="bar-bg"><span class="bar-fill" style="width:\${pct}%;background:\${sc.bar};"></span></span><b>%\${pct}</b></td></tr>\`; }).join('')}
+        </tbody></table></div>
+      </div>
+    \`;
+  } else if (activeSummarySection === 'brands') {
+    bodyHtml = \`
+      <div class="section-card">
+        <h2 class="section-title">2. En Çok Görünürlük Alan Markalar (İlk 30) <span style="font-size:12px;font-weight:400;color:var(--muted);">(Görsellerini görmek için bir markaya tıklayın)</span></h2>
+        <div class="tbl-wrap"><table><thead><tr><th class="center">#</th><th>Marka Adı</th><th>Sektör</th><th class="center">Yerleşim</th><th>Yayınlandığı Siteler</th><th>Formatlar</th></tr></thead><tbody>
+          \${topBrands.slice(0, 30).map((b, i) => \`<tr class="clickable-row" onclick="jumpToVisualFilter('brand', '\${esc(b.brand)}')"><td class="center">\${i + 1}</td><td><b>\${esc(b.brand)}</b></td><td>\${secBadge(b.sector)}</td><td class="center"><b>\${b.count}</b></td><td>\${esc(Array.from(b.sites).join(', '))}</td><td style="color:#475569;">\${esc(Array.from(b.formats).join(', '))}</td></tr>\`).join('')}
+        </tbody></table></div>
+      </div>
+    \`;
+  } else if (activeSummarySection === 'sites') {
+    bodyHtml = \`
+      <div class="section-card">
+        <h2 class="section-title">3. 28 Haber Sitesi Karşılaştırma Matrisi <span style="font-size:12px;font-weight:400;color:var(--muted);">(Detay ve görseller için satıra tıklayın)</span></h2>
+        <div class="tbl-wrap"><table><thead><tr><th class="center">#</th><th>Site</th><th class="center">Kontrol Saati</th><th class="center">Toplam Direkt</th><th class="center">Masthead</th><th class="center">Pageskin / Kule</th><th class="center">Kare (MPU)</th><th class="center">Pop-up</th><th class="center">Pre-roll</th><th class="center">Mobil</th><th class="center">Elenen Google</th></tr></thead><tbody>
+          \${SITES.map((s, i) => {
+            const list = ROWS.filter(r => r.site === s.site);
+            const cMast = list.filter(r => /masthead/i.test(r.format) && !/mobil/i.test(r.platform)).length;
+            const cKule = list.filter(r => /pageskin|kule|half-page/i.test(r.format)).length;
+            const cMpu = list.filter(r => /kare|mpu/i.test(r.format) && !/mobil/i.test(r.platform)).length;
+            const cPop = list.filter(r => /pop-up|interstitial/i.test(r.format)).length;
+            const cPre = list.filter(r => r.format === 'Video Pre-roll').length;
+            const cMob = list.filter(r => /mobil/i.test(r.platform)).length;
+            return \`<tr class="clickable-row" onclick="selectTab('\${esc(s.site)}')"><td class="center">\${i + 1}</td><td>\${favImg(s.domain, 'site-favicon-sm')}<b>\${esc(s.site)}</b> <span style="font-size:11px;color:#64748b;">(\${esc(s.domain)})</span></td><td class="center">\${esc(s.scanTime)}</td><td class="center"><b>\${list.length}</b></td><td class="center">\${cMast || '—'}</td><td class="center">\${cKule || '—'}</td><td class="center">\${cMpu || '—'}</td><td class="center">\${cPop || '—'}</td><td class="center">\${cPre ? '<span class="badge b-purple">' + cPre + '</span>' : '—'}</td><td class="center">\${cMob || '—'}</td><td class="center" style="color:#64748b;">\${s.filteredGoogle}</td></tr>\`;
+          }).join('')}
+        </tbody></table></div>
+      </div>
+    \`;
+  } else if (activeSummarySection === 'preroll') {
+    bodyHtml = \`
+      <div class="section-card">
+        <h2 class="section-title">4. Video Pre-roll Kampanyaları (\${prerolls.length} Yerleşim)</h2>
+        <div class="tbl-wrap" style="margin-bottom:16px;"><table><thead><tr><th>Site</th><th class="center">Saat</th><th>Platform</th><th>Boyut / Süre</th><th>Marka Adı</th><th>Sektör</th><th>Kampanya Adı</th></tr></thead><tbody>
+          \${prerolls.map(r => { const gIdx = ROWS.indexOf(r); return \`<tr class="clickable-row" onclick="openLightboxByIdx(\${gIdx})"><td>\${favImg(r.domain, 'site-favicon-sm')}<b>\${esc(r.site)}</b></td><td class="center">\${esc(r.scanTime)}</td><td>\${esc(r.platform)}</td><td class="dims">\${esc(r.dimensions)}</td><td><b>\${esc(r.brand)}</b></td><td>\${secBadge(r.sector)}</td><td>\${esc(r.campaign)}</td></tr>\`; }).join('')}
+        </tbody></table></div>
+        <div class="creative-feed">
+          \${prerolls.filter(r => r.imgSrc).map(r => {
+            const gIdx = ROWS.indexOf(r);
+            const sc = secColor(r.sector);
+            return \`<div class="creative-card" style="max-width:min(100%, 420px);border-top:3px solid \${sc.bar};"><div class="creative-card-head"><div class="creative-head-top"><span class="creative-brand">\${favImg(r.domain, 'site-favicon-sm')}\${esc(r.brand)}</span><span class="creative-meta">\${esc(r.site)} · \${esc(r.dimensions)}</span></div><div class="creative-campaign">\${esc(r.campaign)}</div></div><div class="creative-img-wrap"><img src="\${esc(r.imgSrc)}" alt="\${esc(r.brand)}" loading="lazy" onclick="openLightboxByIdx(\${gIdx})" /></div></div>\`;
+          }).join('')}
+        </div>
+      </div>
+    \`;
+  } else if (activeSummarySection === 'visual') {
+    bodyHtml = \`
+      <div class="section-card">
+        <h2 class="section-title">
+          <span>5. Görsel & Kampanya Bazlı Filtreleme (Tüm 28 Site)</span>
+          <div class="view-toggle">
+            <button id="vt-visual" class="\${globalViewMode === 'visual' ? 'active' : ''}" onclick="setGlobalView('visual')">Görsel Tangram</button>
+            <button id="vt-table" class="\${globalViewMode === 'table' ? 'active' : ''}" onclick="setGlobalView('table')">Tablo</button>
+          </div>
+        </h2>
+        <div class="filter-row">
+          <input type="text" id="g-search" placeholder="Marka, kampanya, site veya boyut ara..." oninput="renderGlobalTable()" />
+          <select id="g-format" onchange="renderGlobalTable()"><option value="">Tüm Formatlar</option></select>
+          <select id="g-sector" onchange="renderGlobalTable()"><option value="">Tüm Sektörler</option></select>
+          <select id="g-brand" onchange="renderGlobalTable()"><option value="">Tüm Markalar</option></select>
+        </div>
+        <div id="globalResults"></div>
+      </div>
+    \`;
+  }
+
   document.getElementById('mainContent').innerHTML = \`
     <div class="kpi-grid">
-      <div class="kpi-card"><div class="kpi-label">Kontrol Tarihi & Saati</div><div class="kpi-val" style="font-size:20px;margin-top:8px;">\${esc(REPORT_DATE)}</div><div class="kpi-sub">\${esc(TIME_RANGE)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Kontrol Tarihi & Saati</div><div class="kpi-val" style="font-size:18px;margin-top:8px;">\${esc(REPORT_DATE)}</div><div class="kpi-sub">\${esc(TIME_RANGE)}</div></div>
       <div class="kpi-card"><div class="kpi-label">Direkt / Premium Reklam</div><div class="kpi-val">\${ROWS.length}</div><div class="kpi-sub">\${SITES.length} ulusal haber sitesinde</div></div>
       <div class="kpi-card"><div class="kpi-label">Aktif Tekil Marka</div><div class="kpi-val">\${uniqueBrands}</div><div class="kpi-sub">Doğrudan reklam veren marka</div></div>
-      <div class="kpi-card"><div class="kpi-label">Video Pre-roll</div><div class="kpi-val" style="color:var(--purple);">\${prerolls.length}</div><div class="kpi-sub">VAST & video oynatıcı kaydı</div></div>
-      <div class="kpi-card"><div class="kpi-label">Elenen Google / Prog.</div><div class="kpi-val" style="color:var(--muted);">\${totalFiltered}+</div><div class="kpi-sub">AdSense / AdX / Criteo / Yandex</div></div>
+      <div class="kpi-card"><div class="kpi-label">Video Pre-roll</div><div class="kpi-val">\${prerolls.length}</div><div class="kpi-sub">VAST & video oynatıcı kaydı</div></div>
+      <div class="kpi-card"><div class="kpi-label">Elenen Google / Prog.</div><div class="kpi-val" style="color:var(--muted);">\${totalFiltered}+</div><div class="kpi-sub">AdSense / AdX / AdChoices</div></div>
     </div>
 
-    <div class="section-card">
-      <h2 class="section-title">1. Sektör Bazlı Reklam Yoğunluğu</h2>
-      <div class="tbl-wrap"><table><thead><tr><th>Sektör</th><th class="center">Tekil Marka</th><th class="center">Toplam Yerleşim</th><th>Pay (%)</th></tr></thead><tbody>
-        \${sectors.map(s => { const pct = ((s.count / Math.max(1, ROWS.length)) * 100).toFixed(1); const sc = secColor(s.sector); return \`<tr><td>\${secBadge(s.sector)}</td><td class="center">\${s.brands.size}</td><td class="center"><b>\${s.count}</b></td><td><span class="bar-bg"><span class="bar-fill" style="width:\${pct}%;background:\${sc.bar};"></span></span><b>%\${pct}</b></td></tr>\`; }).join('')}
-      </tbody></table></div>
+    <div class="summary-subnav">
+      <button class="subnav-btn \${activeSummarySection === 'sectors' ? 'active' : ''}" onclick="selectSummarySection('sectors')"><span>1. Sektör Dağılımı</span><span class="sn-cnt">\${sectors.length}</span></button>
+      <button class="subnav-btn \${activeSummarySection === 'brands' ? 'active' : ''}" onclick="selectSummarySection('brands')"><span>2. En Çok Görünen Markalar</span><span class="sn-cnt">\${uniqueBrands}</span></button>
+      <button class="subnav-btn \${activeSummarySection === 'sites' ? 'active' : ''}" onclick="selectSummarySection('sites')"><span>3. 28 Site Matrisi</span><span class="sn-cnt">\${SITES.length}</span></button>
+      <button class="subnav-btn \${activeSummarySection === 'preroll' ? 'active' : ''}" onclick="selectSummarySection('preroll')"><span>4. Video Pre-roll</span><span class="sn-cnt">\${prerolls.length}</span></button>
+      <button class="subnav-btn \${activeSummarySection === 'visual' ? 'active' : ''}" onclick="selectSummarySection('visual')"><span>5. Görsel Bazlı Filtre</span><span class="sn-cnt">\${ROWS.length}</span></button>
     </div>
 
-    <div class="section-card">
-      <h2 class="section-title">2. En Çok Görünürlük Alan Markalar (İlk 25)</h2>
-      <div class="tbl-wrap"><table><thead><tr><th class="center">#</th><th>Marka Adı</th><th>Sektör</th><th class="center">Yerleşim</th><th>Yayınlandığı Siteler</th><th>Formatlar</th></tr></thead><tbody>
-        \${topBrands.slice(0, 25).map((b, i) => \`<tr><td class="center">\${i + 1}</td><td><b>\${esc(b.brand)}</b></td><td>\${secBadge(b.sector)}</td><td class="center"><b>\${b.count}</b></td><td>\${esc(Array.from(b.sites).join(', '))}</td><td style="color:#475569;">\${esc(Array.from(b.formats).join(', '))}</td></tr>\`).join('')}
-      </tbody></table></div>
-    </div>
-
-    <div class="section-card">
-      <h2 class="section-title">3. 28 Haber Sitesi Karşılaştırma Matrisi <span style="font-size:12px;font-weight:500;color:var(--muted);">(Detay ve görseller için satıra tıklayın)</span></h2>
-      <div class="tbl-wrap"><table><thead><tr><th class="center">#</th><th>Site</th><th class="center">Kontrol Saati</th><th class="center">Toplam Direkt</th><th class="center">Masthead</th><th class="center">Pageskin / Kule</th><th class="center">Kare (MPU)</th><th class="center">Pop-up</th><th class="center">Pre-roll</th><th class="center">Mobil</th><th class="center">Elenen Google</th></tr></thead><tbody>
-        \${SITES.map((s, i) => {
-          const list = ROWS.filter(r => r.site === s.site);
-          const cMast = list.filter(r => /masthead/i.test(r.format) && !/mobil/i.test(r.platform)).length;
-          const cKule = list.filter(r => /pageskin|kule|half-page/i.test(r.format)).length;
-          const cMpu = list.filter(r => /kare|mpu/i.test(r.format) && !/mobil/i.test(r.platform)).length;
-          const cPop = list.filter(r => /pop-up|interstitial/i.test(r.format)).length;
-          const cPre = list.filter(r => r.format === 'Video Pre-roll').length;
-          const cMob = list.filter(r => /mobil/i.test(r.platform)).length;
-          return \`<tr class="clickable-row" onclick="selectTab('\${esc(s.site)}')"><td class="center">\${i + 1}</td><td>\${favImg(s.domain, 'site-favicon-sm')}<b>\${esc(s.site)}</b> <span style="font-size:11px;color:#64748b;">(\${esc(s.domain)})</span></td><td class="center">\${esc(s.scanTime)}</td><td class="center"><b>\${list.length}</b></td><td class="center">\${cMast || '—'}</td><td class="center">\${cKule || '—'}</td><td class="center">\${cMpu || '—'}</td><td class="center">\${cPop || '—'}</td><td class="center">\${cPre ? '<span class="badge b-purple">' + cPre + '</span>' : '—'}</td><td class="center">\${cMob || '—'}</td><td class="center" style="color:#64748b;">\${s.filteredGoogle}</td></tr>\`;
-        }).join('')}
-      </tbody></table></div>
-    </div>
-
-    <div class="section-card">
-      <h2 class="section-title">4. Video Pre-roll Kampanyaları (\${prerolls.length} Yerleşim)</h2>
-      <div class="tbl-wrap"><table><thead><tr><th>Site</th><th class="center">Saat</th><th>Platform</th><th>Boyut / Süre</th><th>Marka Adı</th><th>Kampanya Adı</th></tr></thead><tbody>
-        \${prerolls.map(r => \`<tr class="clickable-row" onclick="selectTab('\${esc(r.site)}')"><td>\${favImg(r.domain, 'site-favicon-sm')}<b>\${esc(r.site)}</b></td><td class="center">\${esc(r.scanTime)}</td><td>\${esc(r.platform)}</td><td class="dims">\${esc(r.dimensions)}</td><td><b>\${esc(r.brand)}</b></td><td>\${esc(r.campaign)}</td></tr>\`).join('')}
-      </tbody></table></div>
-    </div>
-
-    <div class="section-card">
-      <h2 class="section-title">
-        <span>5. Görsel & Kampanya Bazlı Filtreleme (Tüm 28 Site)</span>
-        <div class="view-toggle">
-          <button id="vt-visual" class="\${globalViewMode === 'visual' ? 'active' : ''}" onclick="setGlobalView('visual')">Görsel Tangram</button>
-          <button id="vt-table" class="\${globalViewMode === 'table' ? 'active' : ''}" onclick="setGlobalView('table')">Tablo</button>
-        </div>
-      </h2>
-      <div class="filter-row">
-        <input type="text" id="g-search" placeholder="Marka, kampanya, site veya boyut ara..." oninput="renderGlobalTable()" />
-        <select id="g-format" onchange="renderGlobalTable()"><option value="">Tüm Formatlar</option></select>
-        <select id="g-sector" onchange="renderGlobalTable()"><option value="">Tüm Sektörler</option></select>
-        <select id="g-brand" onchange="renderGlobalTable()"><option value="">Tüm Markalar</option></select>
-      </div>
-      <div id="globalResults"></div>
-    </div>
+    \${bodyHtml}
   \`;
 
-  const fillSel = (id, key) => {
-    const sel = document.getElementById(id);
-    Array.from(new Set(ROWS.map(r => r[key]))).sort((a,b) => a.localeCompare(b, 'tr')).forEach(v => {
-      const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o);
-    });
-  };
-  fillSel('g-format', 'format'); fillSel('g-sector', 'sector'); fillSel('g-brand', 'brand');
-  renderGlobalTable();
+  if (activeSummarySection === 'visual') {
+    const fillSel = (id, key) => {
+      const sel = document.getElementById(id);
+      Array.from(new Set(ROWS.map(r => r[key]))).sort((a,b) => a.localeCompare(b, 'tr')).forEach(v => {
+        const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o);
+      });
+    };
+    fillSel('g-format', 'format'); fillSel('g-sector', 'sector'); fillSel('g-brand', 'brand');
+    if (pendingGlobalFilter) {
+      if (pendingGlobalFilter.type === 'sector') document.getElementById('g-sector').value = pendingGlobalFilter.value;
+      if (pendingGlobalFilter.type === 'brand') document.getElementById('g-brand').value = pendingGlobalFilter.value;
+      pendingGlobalFilter = null;
+    }
+    renderGlobalTable();
+  }
 }
 
 function setGlobalView(mode) {
