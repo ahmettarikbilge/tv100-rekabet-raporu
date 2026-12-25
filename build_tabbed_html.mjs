@@ -1189,13 +1189,6 @@ function renderSummary() {
   }
 
   document.getElementById('mainContent').innerHTML = \`
-    <div class="kpi-grid">
-      <div class="kpi-card"><div class="kpi-label">Kontrol Tarihi & Saati</div><div class="kpi-val" style="font-size:18px;margin-top:8px;">\${esc(REPORT_DATE)}</div><div class="kpi-sub">\${esc(TIME_RANGE)}</div></div>
-      <div class="kpi-card"><div class="kpi-label">Direkt / Premium Reklam</div><div class="kpi-val" style="color:var(--accent);">\${ROWS.length}</div><div class="kpi-sub">\${SITES.length} ulusal haber sitesinde</div></div>
-      <div class="kpi-card"><div class="kpi-label">Aktif Tekil Marka</div><div class="kpi-val">\${uniqueBrands}</div><div class="kpi-sub">Doğrudan reklam veren marka</div></div>
-      <div class="kpi-card"><div class="kpi-label">Elenen Google / Prog.</div><div class="kpi-val" style="color:var(--muted);">\${totalFiltered}+</div><div class="kpi-sub">AdSense / AdX / AdChoices</div></div>
-    </div>
-
     <div class="summary-subnav">
       <button class="subnav-btn \${activeSummarySection === 'brands' ? 'active' : ''}" onclick="selectSummarySection('brands')"><span>1. En Çok Görünen Markalar</span><span class="sn-cnt">\${uniqueBrands}</span></button>
       <button class="subnav-btn \${activeSummarySection === 'sectors' ? 'active' : ''}" onclick="selectSummarySection('sectors')"><span>2. Sektör Dağılımı</span><span class="sn-cnt">\${sectors.length}</span></button>
