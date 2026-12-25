@@ -284,12 +284,24 @@ for (const v of verifiedToday) {
   if (!v.creativeRelPath || fs.existsSync(path.resolve(v.creativeRelPath))) addRow(v);
 }
 
-// Pixel-level Google AdChoices ((i) [:] / (i) [x]) badge detector in top-right corner
+// Pixel-level Google / DAA AdChoices ((i) [:] / (i) [x] AND blue triangle ▷) detector
 async function hasGoogleAdChoices(imgPath) {
   try {
     const img = sharp(imgPath);
     const meta = await img.metadata();
     if (!meta.width || !meta.height || meta.width < 100 || meta.height < 50) return false;
+
+    // 1. Check extreme top-right 24x20 for semi-transparent DAA AdChoices blue triangle ▷
+    const tw = Math.min(24, meta.width), th = Math.min(20, meta.height);
+    const { data: tData } = await img.clone().extract({ left: meta.width - tw, top: 0, width: tw, height: th }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    let teal = 0;
+    for (let i = 0; i < tData.length; i += 4) {
+      const r = tData[i], g = tData[i + 1], b = tData[i + 2];
+      if (r < 75 && g > 145 && g < 220 && b > 175 && b < 245 && (b - r) > 110) teal++;
+    }
+    if (teal >= 14 && teal <= 130) return true;
+
+    // 2. Check top-right 110x34 strip for white-box Google (i) [:] / (i) [x] badge
     const cw = Math.min(110, meta.width);
     const ch = Math.min(34, meta.height);
     const { data } = await img.extract({ left: meta.width - cw, top: 0, width: cw, height: ch }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -596,15 +608,58 @@ function buildHtml(isArchivePage) {
     @media (max-width: 820px) { .filter-row { grid-template-columns: 1fr 1fr; } }
     .filter-row input, .filter-row select { width: 100%; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 6px; font-size: 12.5px; background: var(--surface); color: var(--text); }
 
-    /* Clean Creative Feed */
-    .creative-feed { display: flex; flex-direction: column; gap: 16px; }
-    .creative-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 18px 20px; }
-    .creative-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid #f3f4f6; margin-bottom: 14px; }
-    .creative-brand { font-size: 15px; font-weight: 700; color: var(--text); }
-    .creative-campaign { font-size: 13px; color: var(--muted); margin-top: 2px; }
-    .creative-badges { display: flex; gap: 6px; flex-wrap: wrap; }
-    .creative-img-wrap { display: flex; justify-content: center; align-items: center; background: #f8f9fa; border: 1px solid #eef0f3; border-radius: 6px; padding: 16px; min-height: 100px; }
-    .creative-img-wrap img { max-width: 100%; max-height: 540px; width: auto; height: auto; border-radius: 3px; cursor: zoom-in; display: block; margin: 0 auto; }
+    /* Tangram / Natural-Size Side-by-Side Creative Gallery */
+    .creative-feed {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: flex-start;
+      gap: 14px;
+    }
+    .creative-card {
+      width: fit-content;
+      max-width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      display: inline-flex;
+      flex-direction: column;
+    }
+    .creative-card-head {
+      padding: 8px 11px;
+      border-bottom: 1px solid #f3f4f6;
+      background: #fafafa;
+      width: 100%;
+      max-width: 100%;
+    }
+    .creative-head-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .creative-brand { font-size: 12.5px; font-weight: 700; color: var(--text); }
+    .creative-meta { font-size: 10.5px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .creative-campaign {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+    .creative-img-wrap {
+      display: block;
+      background: #fff;
+      line-height: 0;
+    }
+    .creative-img-wrap img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      cursor: zoom-in;
+    }
 
     .lightbox { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.82); z-index: 1000; align-items: center; justify-content: center; padding: 24px; }
     .lightbox.open { display: flex; }
@@ -800,20 +855,21 @@ function renderSiteView(siteName) {
     </div>
     \${list.length > 0 ? \`
       <div class="creative-feed">
-        \${list.map((r, i) => \`
-          <div class="creative-card" id="card-\${i}">
+        \${list.map((r, i) => {
+          const wMatch = String(r.dimensions || '').match(/^(\d+)x(\d+)/);
+          const natW = wMatch ? Math.min(1260, Math.max(180, parseInt(wMatch[1], 10))) : 360;
+          return \`
+          <div class="creative-card" id="card-\${i}" style="max-width:min(100%, \${natW}px);">
             <div class="creative-card-head">
-              <div><div class="creative-brand">\${i + 1}. \${esc(r.brand)}</div><div class="creative-campaign">\${esc(r.campaign)}</div></div>
-              <div class="creative-badges">
-                <span class="\${fmtBadge(r.format)}">\${esc(r.format)}</span>
-                <span class="badge b-gray">\${esc(r.platform)}</span>
-                <span class="badge b-gray">\${esc(r.dimensions)}</span>
-                <span class="badge b-green">\${esc(r.sector)}</span>
+              <div class="creative-head-top">
+                <span class="creative-brand">\${i + 1}. \${esc(r.brand)}</span>
+                <span class="creative-meta">\${esc(r.format)} · \${esc(r.dimensions)}</span>
               </div>
+              <div class="creative-campaign">\${esc(r.campaign)} <span style="color:#9ca3af;">(\${esc(r.platform)})</span></div>
             </div>
-            \${r.imgSrc ? \`<div class="creative-img-wrap"><img src="\${esc(r.imgSrc)}" alt="\${esc(r.brand)}" loading="lazy" onclick="openLightbox('\${esc(r.imgSrc)}', '\${esc(r.brand)} — \${esc(r.campaign)}', '\${esc(r.site)} · \${esc(r.format)} · \${esc(r.platform)} · \${esc(r.dimensions)}')" /></div>\` : '<div style="text-align:center;color:#94a3b8;padding:16px;">Bu yerleşim VAST ağ kaydından tespit edildi.</div>'}
+            \${r.imgSrc ? \`<div class="creative-img-wrap"><img src="\${esc(r.imgSrc)}" alt="\${esc(r.brand)}" loading="lazy" onclick="openLightbox('\${esc(r.imgSrc)}', '\${esc(r.brand)} — \${esc(r.campaign)}', '\${esc(r.site)} · \${esc(r.format)} · \${esc(r.platform)} · \${esc(r.dimensions)}')" /></div>\` : '<div style="text-align:center;color:#9ca3af;padding:14px;font-size:12px;">VAST ağ kaydı</div>'}
           </div>
-        \`).join('')}
+        \`; }).join('')}
       </div>
     \` : ''}
   \`;
