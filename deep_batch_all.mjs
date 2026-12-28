@@ -297,13 +297,13 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
       });
     }
 
-    const PROG_RE = /google_ads_iframe|googlesyndication|safeframe|tpc\.googlesyndication|adservice\.google|doubleclick\.net\/pagead|criteo|rtbhouse|yango|yandex|yastatic|taboola|outbrain|mgid|adnxs|pubmatic|rubicon|openx|ilan\.gov\.tr/i;
-    const HB_PROG_RE = /yango|yandex|criteo|pubmatic|rubicon|appnexus|openx|mgid|taboola|outbrain|adform|rtbhouse|triplelift|sovrn|gumgum|smartadserver|onetag|smilewanted|teads|ix/i;
+    const PROG_RE = /google_ads_iframe|googlesyndication|safeframe|tpc\.googlesyndication|adservice\.google|adtrafficquality\.google|doubleclick\.net\/pagead|admatic\.com\.tr|youradchoices\.com|criteo|rtbhouse|yango|yandex|yastatic|taboola|outbrain|mgid|adnxs|pubmatic|rubicon|openx|ilan\.gov\.tr/i;
+    const HB_PROG_RE = /admatic|yango|yandex|criteo|pubmatic|rubicon|appnexus|openx|mgid|taboola|outbrain|adform|rtbhouse|triplelift|sovrn|gumgum|smartadserver|onetag|smilewanted|teads|ix/i;
 
     function isProgrammaticNode(el) {
       if (!el) return true;
-      if (el.closest('[data-db-rejected="1"], ins.adsbygoogle')) return true;
-      if (el.querySelector && el.querySelector('[data-db-rejected="1"], ins.adsbygoogle, #abgc, #cbb, [aria-label*="AdChoices" i], [href*="adssettings.google"], [href*="criteo.com/privacy"]')) return true;
+      if (el.closest('[data-db-rejected="1"], ins.adsbygoogle, [data-ad-client]')) return true;
+      if (el.querySelector && el.querySelector('[data-db-rejected="1"], ins.adsbygoogle, [data-ad-client], #abgc, #cbb, .abg, .adchoices, [aria-label*="AdChoices" i], [href*="adssettings.google"], [href*="youradchoices"], [href*="criteo.com/privacy"], [src*="admatic.com.tr"]')) return true;
       if (el.tagName === 'IFRAME' && PROG_RE.test(`${el.id || ''} ${el.className || ''} ${el.src || ''} ${el.name || ''}`)) return true;
       if (el.querySelectorAll) {
         for (const f of el.querySelectorAll('iframe')) {

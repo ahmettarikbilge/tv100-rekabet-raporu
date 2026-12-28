@@ -59,7 +59,7 @@ const BRAND_RULES = [
   { regex: /sunexpress/i, brand: 'SunExpress', sector: 'Turizm & Havacılık' },
   { regex: /etstur|ets'des|bu\s*yaz\s*da\s*ets|erken\s*al.*az\s*öde/i, brand: 'Etstur', sector: 'Turizm & Havacılık' },
   { regex: /turkcell|turkeell|turicell|luracell|superonline|superfiber|ilk\s*2\s*ay\s*ücretsiz.*950/i, brand: 'Turkcell Superonline', sector: 'Telekomünikasyon' },
-  { regex: /t[üu]rk\s*telekom|playstore\.com|operat[öo]r.*mobil\s*[öo]deme|en\s*prestijli\s*numarasi\s*444/i, brand: 'Türk Telekom', sector: 'Telekomünikasyon' },
+  { regex: /t[üu]rk\s*telekom|playstore\.com|jet\s*ders|operat[öo]r.*mobil\s*[öo]deme|en\s*prestijli\s*numarasi\s*444/i, brand: 'Türk Telekom', sector: 'Telekomünikasyon' },
   { regex: /vodafone/i, brand: 'Vodafone', sector: 'Telekomünikasyon' },
   { regex: /emlak\s*konut|prakkonut|drakkonut|draknonut|praknonut|enlak\s*konut|hayalinizdeki\s*eve.*ilk\s*adim/i, brand: 'Emlak Konut', sector: 'Gayrimenkul & AVM' },
   { regex: /i[sş][iı]l\s*i[sş][iı]l|jsil\s*isil|istanbul\s*al[iı][sş]veri[sş]\s*merkezi/i, brand: 'İstanbul Alışveriş Merkezi (İFM)', sector: 'Gayrimenkul & AVM' },
@@ -138,6 +138,7 @@ const BRAND_RULES = [
   { regex: /stablex/i, brand: 'Stablex', sector: 'Kripto & Fintech' },
   { regex: /binance/i, brand: 'Binance', sector: 'Kripto & Fintech' },
   { regex: /chobani/i, brand: 'Chobani', sector: 'FMCG & İçecek' },
+  { regex: /s[üu]ta[sş]/i, brand: 'Sütaş', sector: 'FMCG & İçecek' },
   { regex: /büyük\s*ikramiye.*1\s*milyar/i, brand: 'Milli Piyango', sector: 'Şans Oyunları & Eğlence' },
   { regex: /t[üu]rk\s*alt[iı]n|tork\s*altin/i, brand: 'Türk Altın İşletmeleri', sector: 'Madencilik & Sanayi' },
   { regex: /daha\s*17|dahaizoyun|dahatzoyun/i, brand: 'Daha Daha (Coca-Cola)', sector: 'FMCG & İçecek' },
@@ -549,6 +550,7 @@ function buildHtml(isArchivePage) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Dijital Premium Reklamverenler Raporu - ${reportDateTR}</title>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/exceljs@4.4.0/dist/exceljs.min.js'"></script>
   <style>
     :root {
       --bg: #f4f6fb;
@@ -1076,7 +1078,7 @@ function buildHtml(isArchivePage) {
     <select class="archive-select" onchange="if(this.value) location.href=this.value" title="Geçmiş Rapor Arşivi">
       ${availableDates.map((d) => `<option value="${isArchivePage ? `../${d}/` : `arsiv/${d}/`}" ${d === dateSlug ? 'selected' : ''}>Arşiv: ${d}</option>`).join('')}
     </select>
-    <button class="action-btn btn-csv" onclick="exportCSV()">Excel (.csv) İndir</button>
+    <button class="action-btn btn-csv" onclick="exportExcel()">Excel (.xlsx) İndir</button>
     <button class="action-btn btn-print" onclick="window.print()">Yazdır / PDF</button>
   </div>
 </div>
@@ -1592,13 +1594,211 @@ function openLightboxByIdx(idx) {
 }
 function closeLightbox() { document.getElementById('lightbox').classList.remove('open'); }
 
-function exportCSV() {
-  const headers = ['Tarih','Kontrol Saati','Site','Reklam Formatı','Platform','Boyutlar','Marka Adı','Sektör','Kampanya Adı'];
-  const list = activeTab === '__SUMMARY__' ? ROWS : ROWS.filter(r => r.site === activeTab);
-  const lines = [headers.join(';')];
-  list.forEach(r => lines.push([REPORT_DATE, r.scanTime, r.site, r.format, r.platform, r.dimensions, r.brand, r.sector, r.campaign].map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(';')));
-  const blob = new Blob(['\\uFEFF' + lines.join('\\n')], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tv100_rekabet_raporu_${dateSlug}.csv'; a.click();
+const BRAND_HQ = {
+  'Garanti BBVA': 'İstanbul (Levent)',
+  'Türkiye İş Bankası': 'İstanbul (Levent)',
+  'İş Sanat': 'İstanbul (Levent)',
+  'Akbank': 'İstanbul (4. Levent)',
+  'Yapı Kredi': 'İstanbul (Levent)',
+  'VakıfBank': 'İstanbul (Ümraniye)',
+  'Vakıf Katılım': 'İstanbul (Ümraniye)',
+  'Halkbank': 'İstanbul (Ataşehir)',
+  'Ziraat Bankası': 'İstanbul (Ümraniye)',
+  'QNB': 'İstanbul (Esentepe)',
+  'DenizBank': 'İstanbul (Esentepe)',
+  'TEB / CEPTETEB': 'İstanbul (Ümraniye)',
+  'ING': 'İstanbul (Sarıyer)',
+  'Kuveyt Türk': 'İstanbul (Esentepe)',
+  'Fibabanka': 'İstanbul (Esentepe)',
+  'Odeabank': 'İstanbul (Esentepe)',
+  'Enpara.com': 'İstanbul (Esentepe)',
+  'Hayat Finans': 'İstanbul (Ümraniye)',
+  'Dünya Katılım Bankası': 'İstanbul (Ümraniye)',
+  'Emlak Katılım (Katılımevim & Birevim)': 'İstanbul (Ümraniye)',
+  'Emaa Blue Portföy': 'İstanbul (Levent)',
+  'PayTR': 'İzmir (Konak)',
+  'Merkezi Kayıt İstanbul (MKK)': 'İstanbul (Sarıyer)',
+  'Papara': 'İstanbul (Üsküdar)',
+  'Midas': 'İstanbul (Levent)',
+  'Türkiye Hayat Emeklilik': 'İstanbul (Ümraniye)',
+  'Anadolu Hayat Emeklilik': 'İstanbul (Ümraniye)',
+  'Katılım Emeklilik': 'İstanbul (Ümraniye)',
+  'Eminevim': 'İstanbul (Üsküdar)',
+  'Fuzul Ev': 'İstanbul (Başakşehir)',
+  'Sinpaş Yapı Tasarruf Sandığı (YTS)': 'İstanbul (Beşiktaş)',
+  'Albayrak Tasarruf Finansman': 'İstanbul (Topkapı)',
+  'Emlak Konut': 'İstanbul (Ataşehir)',
+  'İstanbul Alışveriş Merkezi (İFM)': 'İstanbul (Ümraniye)',
+  'Folkart': 'İzmir (Bayraklı)',
+  'Oliville / Wyndham (Artı Mülk)': 'İstanbul (Ataşehir)',
+  'Albert Genau': 'Ankara (Sincan)',
+  'Turkcell': 'İstanbul (Maltepe)',
+  'Turkcell Superonline': 'İstanbul (Maltepe)',
+  'Türk Telekom': 'Ankara (Aydınlıkevler)',
+  'Vodafone': 'İstanbul (Maslak)',
+  'Türk Hava Yolları (THY)': 'İstanbul (Yeşilköy)',
+  'AJet': 'İstanbul (Pendik)',
+  'Pegasus': 'İstanbul (Pendik)',
+  'SunExpress': 'Antalya (Muratpaşa)',
+  'Etstur': 'İstanbul (Ataşehir)',
+  'Koç Topluluğu (100. Yıl)': 'İstanbul (Üsküdar)',
+  'Casper': 'İstanbul (Ümraniye)',
+  'Teknosa / Preo': 'İstanbul (Maltepe)',
+  'Grundig': 'İstanbul (Sütlüce)',
+  'Arçelik': 'İstanbul (Sütlüce)',
+  'Beko': 'İstanbul (Sütlüce)',
+  'Vestel': 'Manisa (Yunusemre)',
+  'Samsung': 'İstanbul (Levent)',
+  'MediaMarkt': 'İstanbul (Ümraniye)',
+  'Miele': 'İstanbul (Maslak)',
+  'Apple Yetkili Satıcı (iPhone Değiş Tokuş)': 'İstanbul (Beşiktaş)',
+  'Opet': 'İstanbul (Ataşehir)',
+  'Petlas': 'Kırşehir (Merkez)',
+  'Castrol': 'İstanbul (Ümraniye)',
+  'Mercedes-Benz': 'İstanbul (Büyükçekmece)',
+  'Porsche': 'İstanbul (Şekerpınar)',
+  'Volvo': 'İstanbul (Levent)',
+  'Audi': 'Kocaeli (Çayırova)',
+  'Volkswagen': 'Kocaeli (Çayırova)',
+  'Jeep': 'İstanbul (Zincirlikuyu)',
+  'Fiat': 'İstanbul (Zincirlikuyu)',
+  'Ford': 'İstanbul (Sancaktepe)',
+  'Renault': 'İstanbul (Ümraniye)',
+  'Togg': 'Bursa (Gemlik)',
+  '2Plan': 'İstanbul (Ümraniye)',
+  'Carvak': 'İstanbul (Ümraniye)',
+  'BİM': 'İstanbul (Sancaktepe)',
+  'Migros': 'İstanbul (Ataşehir)',
+  'migros.com.tr': 'İstanbul (Ataşehir)',
+  'CarrefourSA': 'İstanbul (Maltepe)',
+  'sokmarket.com.tr': 'İstanbul (Üsküdar)',
+  'Trendyol': 'İstanbul (Maslak)',
+  'Hepsiburada': 'İstanbul (Şişli)',
+  'Amazon': 'İstanbul (Levent)',
+  'PttAVM': 'Ankara (Yenimahalle)',
+  'Hızlı Çiçek': 'İstanbul (Ataşehir)',
+  'FLO': 'İstanbul (Bağcılar)',
+  'Saat & Saat': 'İstanbul (Maslak)',
+  'LC Waikiki': 'İstanbul (Bağcılar)',
+  'Boyner': 'İstanbul (Maslak)',
+  'Kiğılı': 'İstanbul (Ümraniye)',
+  'Vogel': 'İstanbul (Bağcılar)',
+  'North Sails': 'İstanbul (Sarıyer)',
+  'Zen Pırlanta': 'İstanbul (Nuruosmaniye)',
+  'Swarovski': 'İstanbul (Levent)',
+  'Paşabahçe': 'İstanbul (Tuzla)',
+  'Bambi Yatak': 'İzmir (Torbalı)',
+  'Yataş / Enza Home': 'İstanbul (Ataşehir)',
+  'İstikbal': 'Kayseri (Melikgazi)',
+  'Bellona': 'Kayseri (Melikgazi)',
+  'Koçtaş': 'İstanbul (Üsküdar)',
+  'Magnimore (Tab İlaç)': 'İstanbul (Ümraniye)',
+  'Eli Lilly': 'İstanbul (Ümraniye)',
+  'Doğa Koleji': 'İstanbul (Ataşehir)',
+  'Uğur Okulları': 'İstanbul (Beşiktaş)',
+  'TED Koleji': 'Ankara (Çankaya)',
+  'Terakki Vakfı Okulları': 'İstanbul (Levent)',
+  'Bilfen / Çamlıca Koleji': 'İstanbul (Üsküdar)',
+  'Stablex': 'İstanbul (Maslak)',
+  'Binance': 'İstanbul (Levent)',
+  'Milli Piyango': 'İstanbul (Şişli)',
+  'Türk Altın İşletmeleri': 'Ankara (Çankaya)',
+  'Daha Daha (Coca-Cola)': 'İstanbul (Ümraniye)',
+  'Chobani': 'ABD / New York',
+  'Sütaş': 'Bursa (Karacabey)'
+};
+
+async function exportExcel() {
+  if (!window.ExcelJS) {
+    alert('Excel kütüphanesi yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.');
+    return;
+  }
+  const sourceRows = activeTab === '__SUMMARY__' ? ROWS : ROWS.filter(r => r.site === activeTab);
+  // Deduplicate cleanly by Site + Brand + Campaign so each campaign on a site is 1 clean row
+  const dedup = [];
+  const seen = new Set();
+  for (const r of sourceRows) {
+    const key = (r.site + '|' + r.brand + '|' + r.campaign).toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    dedup.push(r);
+  }
+
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'TV100 Dijital Rekabet Raporu';
+  const ws = wb.addWorksheet('Reklamverenler', {
+    views: [{ state: 'frozen', ySplit: 1 }]
+  });
+
+  ws.columns = [
+    { header: 'Tarih', key: 'tarih', width: 18 },
+    { header: 'Site', key: 'site', width: 22 },
+    { header: 'Marka Adı', key: 'marka', width: 28 },
+    { header: 'Kampanya', key: 'kampanya', width: 52 },
+    { header: 'Sektör', key: 'sektor', width: 24 },
+    { header: 'Genel Merkez / İl', key: 'merkez', width: 26 }
+  ];
+
+  // Styled thick frozen header bar (Montserrat Bold)
+  const headerRow = ws.getRow(1);
+  headerRow.height = 30;
+  headerRow.eachCell((cell) => {
+    cell.font = { name: 'Montserrat', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2B3F66' } };
+    cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+    cell.border = {
+      top: { style: 'thin', color: { argb: 'FF1F2D47' } },
+      bottom: { style: 'medium', color: { argb: 'FFC94A58' } },
+      left: { style: 'thin', color: { argb: 'FF3C5482' } },
+      right: { style: 'thin', color: { argb: 'FF3C5482' } }
+    };
+  });
+
+  const thinBorder = {
+    top: { style: 'thin', color: { argb: 'FFDFE6F2' } },
+    bottom: { style: 'thin', color: { argb: 'FFDFE6F2' } },
+    left: { style: 'thin', color: { argb: 'FFDFE6F2' } },
+    right: { style: 'thin', color: { argb: 'FFDFE6F2' } }
+  };
+
+  dedup.forEach((r, idx) => {
+    const sObj = SITES.find(s => s.site === r.site);
+    const siteUrl = sObj?.url || ('https://' + r.domain);
+    const row = ws.addRow({
+      tarih: REPORT_DATE,
+      site: { text: r.site, hyperlink: siteUrl },
+      marka: r.brand,
+      kampanya: r.campaign,
+      sektor: r.sector,
+      merkez: BRAND_HQ[r.brand] || 'Belirtilmedi'
+    });
+    row.height = 24;
+    const isAlt = idx % 2 === 1;
+    row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+      cell.font = {
+        name: 'Montserrat',
+        size: 10,
+        bold: colNumber === 3,
+        color: { argb: colNumber === 2 ? 'FF1D4ED8' : 'FF1F2D47' },
+        underline: colNumber === 2
+      };
+      if (isAlt) {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF7F9FD' } };
+      }
+      cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true, indent: 1 };
+      cell.border = thinBorder;
+    });
+  });
+
+  ws.autoFilter = { from: 'A1', to: 'F1' };
+
+  const buf = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'tv100_rekabet_raporu_${dateSlug}.xlsx';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
 renderNav();
