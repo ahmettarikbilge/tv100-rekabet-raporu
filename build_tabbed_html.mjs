@@ -34,6 +34,7 @@ const BRAND_RULES = [
   { regex: /halkbank|paraf\s*premium|halk[iı]n\s*akademisi/i, brand: 'Halkbank', sector: 'Bankacılık & Finans' },
   { regex: /i[sş]cep|i[sş]\s*banka|isbank\.com|maxipuan/i, brand: 'Türkiye İş Bankası', sector: 'Bankacılık & Finans' },
   { regex: /i[sş]\s*sanat|isanai|cisanat|cisanai|schönbrunn|michel\s*cami/i, brand: 'İş Sanat', sector: 'Kültür & Sanat' },
+  { regex: /stablex/i, brand: 'Stablex', sector: 'Kripto & Fintech' },
   { regex: /akbank|wings.*mil\s*puan|juzdan/i, brand: 'Akbank', sector: 'Bankacılık & Finans' },
   { regex: /teb\s*portf[öo]y|bnp\s*paribas|cepteteb|teb-ay/i, brand: 'TEB / CEPTETEB', sector: 'Bankacılık & Finans' },
   { regex: /yap[iı]\s*kredi|yapikredi/i, brand: 'Yapı Kredi', sector: 'Bankacılık & Finans' },
@@ -51,13 +52,14 @@ const BRAND_RULES = [
   { regex: /eminevim|arac[iı]na\s*giden\s*plan|evine\s*giden.*plan\s*hazir/i, brand: 'Eminevim', sector: 'Tasarruf Finansman' },
   { regex: /fuzul|finansman\s*bedeli.*1\.000\.000/i, brand: 'Fuzul Ev', sector: 'Tasarruf Finansman' },
   { regex: /sinpa[sş]|sinpag|sinpc/i, brand: 'Sinpaş Yapı Tasarruf Sandığı (YTS)', sector: 'Tasarruf Finansman' },
-  { regex: /albayrak\s*tasarruf/i, brand: 'Albayrak Tasarruf Finansman', sector: 'Tasarruf Finansman' },
+  { regex: /albayrak\s*tasarruf|albayrakfinans/i, brand: 'Albayrak Tasarruf Finansman', sector: 'Tasarruf Finansman' },
   { regex: /ko[çc]\s*toplulu|koc\s*toplulu|oc\s*toplulu|noc\s*torlulu|vuhbi\s*ko|okuldan\s*ögren/i, brand: 'Koç Topluluğu (100. Yıl)', sector: 'Holding & Kurumsal' },
   { regex: /turkish\s*airlines|tk\s*asistan|official\s*store/i, brand: 'Türk Hava Yolları (THY)', sector: 'Turizm & Havacılık' },
   { regex: /\bajet\b/i, brand: 'AJet', sector: 'Turizm & Havacılık' },
   { regex: /pegasus|flypgs/i, brand: 'Pegasus', sector: 'Turizm & Havacılık' },
   { regex: /sunexpress/i, brand: 'SunExpress', sector: 'Turizm & Havacılık' },
   { regex: /etstur|ets'des|bu\s*yaz\s*da\s*ets|erken\s*al.*az\s*öde/i, brand: 'Etstur', sector: 'Turizm & Havacılık' },
+  { regex: /jolly\s*tur|jollytur/i, brand: 'Jolly Tur', sector: 'Turizm & Havacılık' },
   { regex: /turkcell|turkeell|turicell|luracell|superonline|superfiber|ilk\s*2\s*ay\s*ücretsiz.*950/i, brand: 'Turkcell Superonline', sector: 'Telekomünikasyon' },
   { regex: /t[üu]rk\s*telekom|playstore\.com|jet\s*ders|operat[öo]r.*mobil\s*[öo]deme|en\s*prestijli\s*numarasi\s*444/i, brand: 'Türk Telekom', sector: 'Telekomünikasyon' },
   { regex: /vodafone/i, brand: 'Vodafone', sector: 'Telekomünikasyon' },
@@ -103,6 +105,7 @@ const BRAND_RULES = [
   { regex: /2plan|suv\s*aracini\s*aninda\s*sat/i, brand: '2Plan', sector: 'Otomotiv & Akaryakıt' },
   { regex: /carvak/i, brand: 'Carvak', sector: 'Otomotiv & Akaryakıt' },
   { regex: /petlas/i, brand: 'Petlas', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /continental|ontinental/i, brand: 'Continental', sector: 'Otomotiv & Akaryakıt' },
   { regex: /castrol/i, brand: 'Castrol', sector: 'Otomotiv & Akaryakıt' },
   { regex: /opet|opetite|fasty/i, brand: 'Opet', sector: 'Otomotiv & Akaryakıt' },
   { regex: /trendyol/i, brand: 'Trendyol', sector: 'E-Ticaret & Perakende' },
@@ -128,6 +131,7 @@ const BRAND_RULES = [
   { regex: /istikbal/i, brand: 'İstikbal', sector: 'Yapı & Ev' },
   { regex: /bellona/i, brand: 'Bellona', sector: 'Yapı & Ev' },
   { regex: /ko[çc]ta[sş]/i, brand: 'Koçtaş', sector: 'Yapı & Ev' },
+  { regex: /tepe\s*home|tepehome/i, brand: 'Tepe Home', sector: 'Yapı & Ev' },
   { regex: /magnimore/i, brand: 'Magnimore (Tab İlaç)', sector: 'Sağlık & İlaç' },
   { regex: /\blilly\b|answers\s*for\s*patients/i, brand: 'Eli Lilly', sector: 'Sağlık & İlaç' },
   { regex: /ted\s*atakent|ted\s*kolej|ted\s*istanbul/i, brand: 'TED Koleji', sector: 'Eğitim' },
@@ -255,7 +259,7 @@ function extractCampaign(brand, ocrText, vastInfo = '') {
         if (s.length < 4 || s.length > 90) return false;
         if (/^(reklam|advertising|hemen\s*ke[sş]fet|hemen\s*ba[sş]vur|hemen\s*indir|hemen\s*al|detayl[iı]\s*bilgi|sat[iı]n\s*al|t[iı]kla|incele|ke[sş]fet|fiyat\s*al[iı]n|daha\s*fazla\s*bilgi)$/i.test(s)) return false;
         if (/^[a-z0-9.-]+\.(com|com\.tr|net|org|k12\.tr)$/i.test(s)) return false;
-        if (/ki[sş]isel\s*verilerin|aydinlatma\s*metni|çerez|cerez|kvkk|kanunu\s*uyarinca/i.test(s)) return false;
+        if (/ki[sş]isel\s*verilerin|aydinlatma\s*metni|çerez|cerez|kvkk|kanunu\s*uyarinca|gizlilik\s*ilkeleri|kullanim\s*sartlari|kisise[l]?lestirilmis\s*reklam/i.test(s)) return false;
         const clean = s.toLowerCase().replace(/[^a-zçğıöşü0-9]+/gi, '');
         if (clean.length < 3 || clean === brandNorm) return false;
         // Skip pure numeric/symbol OCR noise
@@ -494,7 +498,7 @@ async function hasGoogleAdChoices(imgPath) {
   }
 }
 
-const NON_PREMIUM_BRAND_RE = /^(ignore_this_destination\.com|jlcpcb\.com|youtube\.com|contabo\.com|globalbasecombat|occasion|getyourguide|mington|mignton)$/i;
+const NON_PREMIUM_BRAND_RE = /^(ignore_this_destination\.com|jlcpcb\.com|youtube\.com|contabo\.com|globalbasecombat|occasion|getyourguide|mington|mignton|hafta|halta|afad)$/i;
 const CRITEO_FEED_RE = /(?:TL\s*\d{3,}|€\s*\d{2,}\.\d{3}).*%\d{2}|%\d{2}.*(?:TL\s*\d{3,}|€\s*\d{2,}\.\d{3})|pasabahce\.com'a\s*özel.*kapat\s*x/i;
 
 // Filter out Google AdChoices creatives & convert remaining to compressed WebP
@@ -1279,7 +1283,11 @@ const BRAND_DOMAINS = {
   'Peugeot': 'peugeot.com.tr',
   'Citroen': 'citroen.com.tr',
   'Skoda': 'skoda.com.tr',
-  'BMW': 'bmw.com.tr'
+  'BMW': 'bmw.com.tr',
+  'Jolly Tur': 'jollytur.com',
+  'Continental': 'continental-tires.com',
+  'Tepe Home': 'tepehome.com.tr',
+  'Sütaş': 'sutas.com.tr'
 };
 function brandDomain(brand) {
   if (!brand) return '';
@@ -1726,7 +1734,10 @@ const BRAND_HQ = {
   'Türk Altın İşletmeleri': 'Ankara (Çankaya)',
   'Daha Daha (Coca-Cola)': 'İstanbul (Ümraniye)',
   'Chobani': 'ABD / New York',
-  'Sütaş': 'Bursa (Karacabey)'
+  'Sütaş': 'Bursa (Karacabey)',
+  'Jolly Tur': 'İstanbul (Mecidiyeköy)',
+  'Continental': 'İstanbul (Ümraniye)',
+  'Tepe Home': 'Ankara (Bilkent)'
 };
 
 async function exportExcel() {
