@@ -347,7 +347,10 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
     // 2b. Unnamed / Direct HTML5 Iframes (e.g. Milat Turkcell 970x250, local ad servers)
     for (const f of document.querySelectorAll('iframe')) {
       if (f.closest('ins.adsbygoogle')) continue;
-      if (/google_ads_iframe|googlesyndication|safeframe|ilan\.gov\.tr/i.test(`${f.id} ${f.src}`)) continue;
+      if (/google_ads_iframe|googlesyndication|safeframe|ilan\.gov\.tr|yango|yandex|yastatic|criteo|taboola|mgid/i.test(`${f.id} ${f.className} ${f.src}`)) {
+        out.filteredCount++;
+        continue;
+      }
       const r = f.getBoundingClientRect();
       const w = Math.round(r.width), h = Math.round(r.height);
       const isAdBox = (w >= 700 && w <= 1300 && h >= 80 && h <= 360) ||
@@ -393,7 +396,10 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
       const hasMedia = el.tagName === 'IFRAME' || el.tagName === 'VIDEO' || Boolean(el.querySelector('video, iframe, img, canvas'));
       if (!hasMedia) continue;
       const hint = `${el.id || ''} ${el.className || ''}`.toLowerCase();
-      if (/google_ads_iframe|googlesyndication|safeframe/i.test(hint)) continue;
+      if (/google_ads_iframe|googlesyndication|safeframe|yango|yandex|yastatic|criteo|taboola|mgid/i.test(hint)) {
+        out.filteredCount++;
+        continue;
+      }
 
       const nearBottom = r.bottom >= vh - 90 && r.top >= vh * 0.35;
       const z = parseInt(st.zIndex || '0', 10) || 0;

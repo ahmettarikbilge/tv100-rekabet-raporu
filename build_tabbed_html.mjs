@@ -17,7 +17,7 @@ fs.mkdirSync(IMG_OUT_ABS, { recursive: true });
 // robots.txt (keep out of search engines while publicly viewable via direct link)
 fs.writeFileSync(path.join(PUBLIC_DIR, 'robots.txt'), 'User-agent: *\nDisallow: /\n', 'utf-8');
 
-const NOISE_REGEX = /tüm çerezleri kabul|çerez ayarlarına git|çerez politikası|cerez\(cookie\)|kvkk ve gdpr|google'da takip edin|tercih edilen kaynaklar|bildirimlere izin ver|size bildirim göndermek|daha\s*\|\s*sonra\s*\|\s*izin|engelle\s*\|\s*izin\s*ver|google news|visit site|sponsorlu i[çg]erik|sponsortu i|jlcpcb|habertürk app|haberler\.com\s*\|\s*medya\s*akademi|e-gazete\s*bir\s*t[iı]k|\|\s*(?:ad|d)\s*[:⋮]\s*\||\bad\s*[:⋮]\s*\|/i;
+const NOISE_REGEX = /tüm çerezleri kabul|çerez ayarlarına git|çerez politikası|cerez\(cookie\)|kvkk ve gdpr|google'da takip edin|tercih edilen kaynaklar|bildirimlere izin ver|size bildirim göndermek|daha\s*\|\s*sonra\s*\|\s*izin|engelle\s*\|\s*izin\s*ver|google news|visit site|sponsorlu i[çg]erik|sponsortu i|jlcpcb|habertürk app|haberler\.com\s*\|\s*medya\s*akademi|e-gazete\s*bir\s*t[iı]k|yango\s*ads|yandex\s*ads|\byango\b.*reklam|\|\s*(?:ad|d)\s*[:⋮]\s*\||\bad\s*[:⋮]\s*\|/i;
 
 const BRAND_RULES = [
   { regex: /garanti\s*bbv|guranti\s*be|tami\s*(fiziki\s*)?pos|paracard\s*bonus|miles&smiles.*garanti|iphone\s*kirala/i, brand: 'Garanti BBVA', sector: 'Bankacılık & Finans' },
@@ -86,6 +86,14 @@ const BRAND_RULES = [
   { regex: /audi\s*a3|\baudi\b/i, brand: 'Audi', sector: 'Otomotiv & Akaryakıt' },
   { regex: /yeni\s*t-roc|volkswagen/i, brand: 'Volkswagen', sector: 'Otomotiv & Akaryakıt' },
   { regex: /jeep\.?\s*compass/i, brand: 'Jeep', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /\bfiat\b|fiat\.com\.tr|\begea\b|\bdoblo\b/i, brand: 'Fiat', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /\bford\b.*(?:puma|focus|kuga|transit|ranger)|ford\.com\.tr/i, brand: 'Ford', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /renault\.com\.tr|\brenault\b.*(?:clio|megane|austral|rafale|duster)/i, brand: 'Renault', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /\bopel\b|opel\.com\.tr/i, brand: 'Opel', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /peugeot/i, brand: 'Peugeot', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /citro[eë]n/i, brand: 'Citroen', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /\bskoda\b/i, brand: 'Skoda', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /\bbmw\b/i, brand: 'BMW', sector: 'Otomotiv & Akaryakıt' },
   { regex: /\btogg\b/i, brand: 'Togg', sector: 'Otomotiv & Akaryakıt' },
   { regex: /chery/i, brand: 'Chery', sector: 'Otomotiv & Akaryakıt' },
   { regex: /\bbyd\b/i, brand: 'BYD', sector: 'Otomotiv & Akaryakıt' },
@@ -106,7 +114,7 @@ const BRAND_RULES = [
   { regex: /carrefoursa/i, brand: 'CarrefourSA', sector: 'E-Ticaret & Perakende' },
   { regex: /h[iı]zl[iı]\s*[çc]i[çc]ek|hizh\s*cicek/i, brand: 'Hızlı Çiçek', sector: 'E-Ticaret & Perakende' },
   { regex: /\bflo\b|flo\.com\.tr|flo\s*ma[gğ]aza/i, brand: 'FLO', sector: 'Moda & Perakende' },
-  { regex: /saat\s*&\s*saat|saatvesaat/i, brand: 'Saat & Saat', sector: 'Moda & Perakende' },
+  { regex: /saat\s*&\s*saat|saatvesaat|philipp\s*plein.*saat|welder.*saat/i, brand: 'Saat & Saat', sector: 'Moda & Perakende' },
   { regex: /occasion|oscasioon/i, brand: 'Occasion', sector: 'Moda & Perakende' },
   { regex: /lc\s*waikiki|lcw\.com/i, brand: 'LC Waikiki', sector: 'Moda & Perakende' },
   { regex: /boyner/i, brand: 'Boyner', sector: 'Moda & Perakende' },
@@ -234,6 +242,34 @@ function extractCampaign(brand, ocrText, vastInfo = '') {
   if (/ak[iı]ll[iı]\s*fatura/i.test(t)) return 'Akıllı Fatura — Ücretsiz (Video Pre-roll)';
   if (/daha\s*17|dahaizoyun|dahatzoyun/i.test(t)) return 'Daha 17 Oyunu Yayında';
   if (/swarovski/i.test(t)) return 'Swarovski Video Pre-roll (15 sn)';
+  if (/fiat\s*topolino/i.test(t)) return 'Yapı Kredi Step\'ten Fiat Topolino Çekilişi!';
+
+  // Smart fallback: extract clean, meaningful campaign headline directly from creative OCR
+  if (ocrText) {
+    const brandNorm = String(brand || '').toLowerCase().replace(/[^a-zçğıöşü0-9]+/gi, '');
+    const parts = String(ocrText)
+      .split(/\s*\|\s*/)
+      .map(s => s.replace(/\s+/g, ' ').trim())
+      .filter(s => {
+        if (s.length < 4 || s.length > 90) return false;
+        if (/^(reklam|advertising|hemen\s*ke[sş]fet|hemen\s*ba[sş]vur|hemen\s*indir|hemen\s*al|detayl[iı]\s*bilgi|sat[iı]n\s*al|t[iı]kla|incele|ke[sş]fet|fiyat\s*al[iı]n|daha\s*fazla\s*bilgi)$/i.test(s)) return false;
+        if (/^[a-z0-9.-]+\.(com|com\.tr|net|org|k12\.tr)$/i.test(s)) return false;
+        if (/ki[sş]isel\s*verilerin|aydinlatma\s*metni|çerez|cerez|kvkk|kanunu\s*uyarinca/i.test(s)) return false;
+        const clean = s.toLowerCase().replace(/[^a-zçğıöşü0-9]+/gi, '');
+        if (clean.length < 3 || clean === brandNorm) return false;
+        // Skip pure numeric/symbol OCR noise
+        if (!/[a-zçğıöşü]{3,}/i.test(s)) return false;
+        return true;
+      });
+    if (parts.length > 0) {
+      let headline = parts[0];
+      if (parts.length > 1 && (headline.length + parts[1].length) < 68) {
+        headline += ' — ' + parts[1];
+      }
+      if (headline.length > 78) headline = headline.slice(0, 75).trim() + '…';
+      return headline;
+    }
+  }
   return 'Marka Kampanyası';
 }
 
@@ -439,7 +475,7 @@ async function hasGoogleAdChoices(imgPath) {
   }
 }
 
-const NON_PREMIUM_BRAND_RE = /^(ignore_this_destination\.com|jlcpcb\.com|youtube\.com)$/i;
+const NON_PREMIUM_BRAND_RE = /^(ignore_this_destination\.com|jlcpcb\.com|youtube\.com|contabo\.com|globalbasecombat)$/i;
 
 // Filter out Google AdChoices creatives & convert remaining to compressed WebP
 const imgMap = new Map();
@@ -1212,7 +1248,15 @@ const BRAND_DOMAINS = {
   'Yataş / Enza Home': 'yatasbedding.com.tr',
   'İstikbal': 'istikbal.com.tr',
   'Bellona': 'bellona.com.tr',
-  'Koçtaş': 'koctas.com.tr'
+  'Koçtaş': 'koctas.com.tr',
+  'Fiat': 'fiat.com.tr',
+  'Ford': 'ford.com.tr',
+  'Renault': 'renault.com.tr',
+  'Opel': 'opel.com.tr',
+  'Peugeot': 'peugeot.com.tr',
+  'Citroen': 'citroen.com.tr',
+  'Skoda': 'skoda.com.tr',
+  'BMW': 'bmw.com.tr'
 };
 function brandDomain(brand) {
   if (!brand) return '';
@@ -1234,13 +1278,13 @@ function renderNav() {
   const compSites = SITES.filter(s => !s.own);
 
   const ownHtml = ownSites.map(s => {
-    const cnt = ROWS.filter(r => r.site === s.site).length;
-    return \`<button class="own-site-btn \${activeTab === s.site ? 'active' : ''}" onclick="closeMobileDrawer();selectTab('\${esc(s.site)}')" title="\${esc(s.site)} — Saat: \${esc(s.scanTime)} (\${cnt})">\${favImg(s.domain, 'site-favicon')}<span>\${esc(s.site)}</span><span class="own-cnt">\${cnt}</span></button>\`;
+    const cnt = groupByCampaign(ROWS.filter(r => r.site === s.site)).length;
+    return \`<button class="own-site-btn \${activeTab === s.site ? 'active' : ''}" onclick="closeMobileDrawer();selectTab('\${esc(s.site)}')" title="\${esc(s.site)} — Saat: \${esc(s.scanTime)} (\${cnt} kampanya)">\${favImg(s.domain, 'site-favicon')}<span>\${esc(s.site)}</span><span class="own-cnt">\${cnt}</span></button>\`;
   }).join('');
 
   const compHtml = compSites.map(s => {
-    const cnt = ROWS.filter(r => r.site === s.site).length;
-    return \`<button class="site-tab-btn \${activeTab === s.site ? 'active' : ''}" onclick="closeMobileDrawer();selectTab('\${esc(s.site)}')" title="\${esc(s.site)} — Saat: \${esc(s.scanTime)} (\${cnt})">\${favImg(s.domain, 'site-favicon')}<span class="site-tab-name">\${esc(s.site)}</span><span class="site-tab-count">\${cnt}</span></button>\`;
+    const cnt = groupByCampaign(ROWS.filter(r => r.site === s.site)).length;
+    return \`<button class="site-tab-btn \${activeTab === s.site ? 'active' : ''}" onclick="closeMobileDrawer();selectTab('\${esc(s.site)}')" title="\${esc(s.site)} — Saat: \${esc(s.scanTime)} (\${cnt} kampanya)">\${favImg(s.domain, 'site-favicon')}<span class="site-tab-name">\${esc(s.site)}</span><span class="site-tab-count">\${cnt}</span></button>\`;
   }).join('');
 
   document.getElementById('ownSitesNav').innerHTML = ownHtml;
