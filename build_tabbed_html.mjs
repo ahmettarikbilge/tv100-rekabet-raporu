@@ -1807,16 +1807,8 @@ async function exportExcel() {
     right: { style: 'thin', color: { argb: 'FFDFE6F2' } }
   };
 
-  let siteBlockIdx = -1;
-  let prevSite = '';
-  const rowMeta = [];
-
-  dedup.forEach((g) => {
+  dedup.forEach((g, idx) => {
     const r = g.row;
-    if (r.site !== prevSite) {
-      siteBlockIdx++;
-      prevSite = r.site;
-    }
     const sObj = SITES.find(s => s.site === r.site);
     const siteUrl = sObj?.url || ('https://' + r.domain);
     const merkezVal = BRAND_HQ[r.brand] || 'Belirtilmedi';
@@ -1839,57 +1831,28 @@ async function exportExcel() {
       merkez: merkezVal
     });
     row.height = Math.max(24, g.details.length * 18 + 6);
-    const isAltSite = siteBlockIdx % 2 === 1;
+    const isAlt = idx % 2 === 1;
     row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
       const isLink = colNumber === 2 || (colNumber === 4 && Boolean(imgFullUrl));
-      const isCenteredCol = colNumber === 1 || colNumber === 2 || colNumber === 3 || colNumber === 5 || colNumber === 7;
       cell.font = {
         name: 'Montserrat',
         size: 10,
-        bold: colNumber === 2 || colNumber === 3,
+        bold: colNumber === 3,
         color: { argb: isLink ? 'FF1D4ED8' : 'FF1F2D47' },
         underline: isLink
       };
-      if (isAltSite) {
+      if (isAlt) {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF7F9FD' } };
       }
       cell.alignment = {
         vertical: 'middle',
-        horizontal: isCenteredCol ? 'center' : 'left',
+        horizontal: 'left',
         wrapText: true,
-        indent: isCenteredCol ? 0 : 1
+        indent: 1
       };
       cell.border = thinBorder;
     });
-    rowMeta.push({
-      excelRow: row.number,
-      site: r.site,
-      brand: r.brand,
-      sector: r.sector,
-      merkez: merkezVal
-    });
   });
-
-  // Merge consecutive identical cells vertically and center them
-  function mergeConsecutive(colNum, keyFn) {
-    let i = 0;
-    while (i < rowMeta.length) {
-      let j = i;
-      const k = keyFn(rowMeta[i]);
-      while (j + 1 < rowMeta.length && keyFn(rowMeta[j + 1]) === k) j++;
-      if (j > i) {
-        ws.mergeCells(rowMeta[i].excelRow, colNum, rowMeta[j].excelRow, colNum);
-        const topCell = ws.getCell(rowMeta[i].excelRow, colNum);
-        topCell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-      }
-      i = j + 1;
-    }
-  }
-  mergeConsecutive(1, m => m.site);
-  mergeConsecutive(2, m => m.site);
-  mergeConsecutive(3, m => m.site + '|' + m.brand);
-  mergeConsecutive(5, m => m.site + '|' + m.sector);
-  mergeConsecutive(7, m => m.site + '|' + m.merkez);
 
   ws.autoFilter = { from: 'A1', to: 'G1' };
 
