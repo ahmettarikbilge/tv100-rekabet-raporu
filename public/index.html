@@ -1177,14 +1177,19 @@ async function exportExcel() {
   }
   const sourceRows = activeTab === '__SUMMARY__' ? ROWS : ROWS.filter(r => r.site === activeTab);
   // Deduplicate cleanly by Site + Brand + Campaign so each campaign on a site is 1 clean row
-  const dedup = [];
-  const seen = new Set();
+  const groupedMap = new Map();
   for (const r of sourceRows) {
     const key = (r.site + '|' + r.brand + '|' + r.campaign).toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    dedup.push(r);
+    const detailStr = [r.format, r.platform, r.dimensions].filter(Boolean).join(' · ');
+    if (!groupedMap.has(key)) {
+      groupedMap.set(key, { row: r, imgSrc: r.imgSrc || '', details: detailStr ? [detailStr] : [] });
+    } else {
+      const g = groupedMap.get(key);
+      if (!g.imgSrc && r.imgSrc) g.imgSrc = r.imgSrc;
+      if (detailStr && !g.details.includes(detailStr)) g.details.push(detailStr);
+    }
   }
+  const dedup = Array.from(groupedMap.values());
 
   const wb = new ExcelJS.Workbook();
   wb.creator = 'TV100 Dijital Rekabet Raporu';
@@ -1195,11 +1200,11 @@ async function exportExcel() {
   ws.columns = [
     { header: 'Tarih', key: 'tarih', width: 18 },
     { header: 'Site', key: 'site', width: 22 },
-    { header: 'Marka Adı', key: 'marka', width: 28 },
-    { header: 'Kampanya', key: 'kampanya', width: 52 },
-    { header: 'Sektör', key: 'sektor', width: 24 },
-    { header: 'Genel Merkez / İl', key: 'merkez', width: 26 },
-    { header: 'Kreatif Görsel', key: 'gorsel', width: 20 }
+    { header: 'Marka Adı', key: 'marka', width: 26 },
+    { header: 'Kampanya', key: 'kampanya', width: 48 },
+    { header: 'Sektör', key: 'sektor', width: 22 },
+    { header: 'Detay', key: 'detay', width: 40 },
+    { header: 'Genel Merkez / İl', key: 'merkez', width: 24 }
   ];
 
   // Styled thick frozen header bar (Montserrat Bold)
@@ -1224,31 +1229,32 @@ async function exportExcel() {
     right: { style: 'thin', color: { argb: 'FFDFE6F2' } }
   };
 
-  dedup.forEach((r, idx) => {
+  dedup.forEach((g, idx) => {
+    const r = g.row;
     const sObj = SITES.find(s => s.site === r.site);
     const siteUrl = sObj?.url || ('https://' + r.domain);
     let imgFullUrl = '';
-    if (r.imgSrc) {
+    if (g.imgSrc) {
       try {
         const baseHref = location.protocol.startsWith('http') ? location.href : 'https://tv100.ahmettarikbilge.com/';
-        imgFullUrl = new URL(r.imgSrc, baseHref).href;
+        imgFullUrl = new URL(g.imgSrc, baseHref).href;
       } catch {
-        imgFullUrl = 'https://tv100.ahmettarikbilge.com/' + r.imgSrc.split('/').filter(Boolean).join('/');
+        imgFullUrl = 'https://tv100.ahmettarikbilge.com/' + g.imgSrc.split('/').filter(Boolean).join('/');
       }
     }
     const row = ws.addRow({
       tarih: REPORT_DATE,
       site: { text: r.site, hyperlink: siteUrl },
       marka: r.brand,
-      kampanya: r.campaign,
+      kampanya: imgFullUrl ? { text: r.campaign, hyperlink: imgFullUrl } : r.campaign,
       sektor: r.sector,
-      merkez: BRAND_HQ[r.brand] || 'Belirtilmedi',
-      gorsel: imgFullUrl ? { text: 'Görseli Aç', hyperlink: imgFullUrl } : '-'
+      detay: g.details.join('\n') || '-',
+      merkez: BRAND_HQ[r.brand] || 'Belirtilmedi'
     });
-    row.height = 24;
+    row.height = Math.max(24, g.details.length * 18 + 6);
     const isAlt = idx % 2 === 1;
     row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-      const isLink = colNumber === 2 || (colNumber === 7 && Boolean(imgFullUrl));
+      const isLink = colNumber === 2 || (colNumber === 4 && Boolean(imgFullUrl));
       cell.font = {
         name: 'Montserrat',
         size: 10,
@@ -1259,7 +1265,7 @@ async function exportExcel() {
       if (isAlt) {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF7F9FD' } };
       }
-      cell.alignment = { vertical: 'middle', horizontal: colNumber === 7 ? 'center' : 'left', wrapText: true, indent: colNumber === 7 ? 0 : 1 };
+      cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true, indent: 1 };
       cell.border = thinBorder;
     });
   });
