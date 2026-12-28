@@ -148,7 +148,7 @@ const BRAND_RULES = [
 function extractCampaign(brand, ocrText, vastInfo = '') {
   const t = `${ocrText || ''} ${vastInfo || ''}`.replace(/\s+/g, ' ').trim();
   if (/iphone\s*kirala/i.test(t)) return 'Garanti BBVA Mobil\'den iPhone Kirala (Aylık 5.750 TL)';
-  if (/miles&smiles.*10\s*kat/i.test(t)) return 'Miles&Smiles Garanti BBVA — 10 Kata Kadar Mil';
+  if (/miles&smiles.*10\s*kat/i.test(t)) return 'Miles&Smiles Garanti BBVA - 10 Kata Kadar Mil';
   if (/dijital\s*asistan.*ugi/i.test(t)) return 'İşinizin Dijital Asistanı Ugi';
   if (/bist\s*30/i.test(t)) return 'BIST 30 Al/Sat Sinyalleri';
   if (/tami\s*(fiziki\s*)?pos/i.test(t)) return 'Tami Fiziki POS\'a Başvur';
@@ -158,88 +158,88 @@ function extractCampaign(brand, ocrText, vastInfo = '') {
   if (/40\.000.*promosyon/i.test(t)) return 'Emeklilere 40.000 TL\'ye Varan Promosyon';
   if (/100\.000.*0,99/i.test(t)) return 'İşCep 100.000 TL %0,99 Faizli Nakit Fırsatı';
   if (/250\s*tl.*sabit.*visa/i.test(t)) return 'İşCep Visa ile 250 TL Sabit Yurt Dışı Para Transferi';
-  if (/iscep\s*hayat|is\s*cep\s*hayat/i.test(t)) return 'İşCep Hayatım — Evinizin Tüm İhtiyaçları';
+  if (/iscep\s*hayat|is\s*cep\s*hayat/i.test(t)) return 'İşCep Hayatım - Evinizin Tüm İhtiyaçları';
   if (/maxipuan/i.test(t)) return 'Maximum Kart MaxiPuan Fırsatı';
-  if (/kobi.*özel|bana\s*göre\s*bankacılık/i.test(t)) return 'Bana Göre Bankacılık — KOBİ\'lere Özel Çözümler';
+  if (/kobi.*özel|bana\s*göre\s*bankacılık/i.test(t)) return 'Bana Göre Bankacılık - KOBİ\'lere Özel Çözümler';
   if (/mesafe\s*tanimadan/i.test(t)) return 'Şirketiniz Mesafe Tanımadan Dünya Katılımlı Olsun';
   if (/gücümüze\s*güç/i.test(t)) return 'Katılımevim ve Birevim Emlak Katılım Çatısında';
   if (/paraf\s*premium/i.test(t)) return 'Paraf Premium\'la Hayat Size Özel (Ayda 36.000 TL Kazanç)';
-  if (/halk[iı]n\s*akademisi/i.test(t)) return 'Halkın Akademisi — Herkese Açık & Ücretsiz';
+  if (/halk[iı]n\s*akademisi/i.test(t)) return 'Halkın Akademisi - Herkese Açık & Ücretsiz';
   if (/5\.000\s*tl.*promosyon|swift\s*ücreti\s*yok/i.test(t)) return 'Yeni ING\'lilere 5.000 TL Promosyon & Masrafsız EFT/SWIFT';
   if (/teb-ay|cepteteb/i.test(t)) return 'TEB-AY Yapay Zeka Akıllı Yardımcınız CEPTETEB\'de';
   if (/teb\s*portf/i.test(t)) return 'TEB Portföy Üçüncü Fon Sepeti Fonu (TCF)';
-  if (/kolay\s*[çc]ek/i.test(t)) return 'Yapı Kredi Faktoring — Kolay Çek';
+  if (/kolay\s*[çc]ek/i.test(t)) return 'Yapı Kredi Faktoring - Kolay Çek';
   if (/ithalat\s*[öo]demeleri/i.test(t)) return 'Yapı Kredi Mobil Dış Ticaret';
   if (/denizbank|enizbank/i.test(t)) return 'Fırsatların Maksimumu DenizBank Kredi Kartlarında';
-  if (/burak\s*kut|qnb\s*kredi/i.test(t)) return 'QNB Kredi Kartı — Dünya Kadar ParaPuan (Burak Kut)';
+  if (/burak\s*kut|qnb\s*kredi/i.test(t)) return 'QNB Kredi Kartı - Dünya Kadar ParaPuan (Burak Kut)';
   if (/kiraz\s*hesap/i.test(t)) return 'Kiraz Hesap %43 Hoş Geldin Faizi';
   if (/enpara/i.test(t)) return 'Tatiller Biter Ama Enpara\'nın Masrafsızlığı Ömür Boyu Sürer';
   if (/emaa\s*blue/i.test(t)) return 'Emaa Blue Portföy Çoklu Varlık Katılım Fonu';
-  if (/paytr/i.test(t)) return 'PayTR Sanal POS — Tek POS\'la Tüm Kartlara Taksit';
-  if (/erken\s*bes/i.test(t)) return 'Erken BES — %100 Faizsiz +%20 Devlet Katkısı';
-  if (/okuldan\s*ögren|100\s*ya/i.test(t)) return 'Koç Topluluğu 100 Yaşında — Okuldan Öğrendim Eğitim Hareketi';
-  if (/excalibur.*g915/i.test(t)) return 'Excalibur G915 — Güçlü. Hızlı. İnce. (20,5 mm)';
-  if (/excalibur.*g8|excalibur.*gab7|b[üu]y[üu]k\s*ekran/i.test(t)) return 'Excalibur G887 — Büyük Ekran Büyük Heyecan';
-  if (/nirvana\s*s100.*intel/i.test(t)) return 'Nirvana S100 — Intel Core Ultra Yapay Zeka';
-  if (/nirvana\s*s100/i.test(t)) return 'Casper Nirvana S100 AI — Peşin Fiyatına 6 Taksit';
-  if (/pad\s*z10\s*pro/i.test(t)) return 'Casper PAD Z10 PRO — 14.2" OLED, 6 Taksit';
+  if (/paytr/i.test(t)) return 'PayTR Sanal POS - Tek POS\'la Tüm Kartlara Taksit';
+  if (/erken\s*bes/i.test(t)) return 'Erken BES - %100 Faizsiz +%20 Devlet Katkısı';
+  if (/okuldan\s*ögren|100\s*ya/i.test(t)) return 'Koç Topluluğu 100 Yaşında - Okuldan Öğrendim Eğitim Hareketi';
+  if (/excalibur.*g915/i.test(t)) return 'Excalibur G915 - Güçlü. Hızlı. İnce. (20,5 mm)';
+  if (/excalibur.*g8|excalibur.*gab7|b[üu]y[üu]k\s*ekran/i.test(t)) return 'Excalibur G887 - Büyük Ekran Büyük Heyecan';
+  if (/nirvana\s*s100.*intel/i.test(t)) return 'Nirvana S100 - Intel Core Ultra Yapay Zeka';
+  if (/nirvana\s*s100/i.test(t)) return 'Casper Nirvana S100 AI - Peşin Fiyatına 6 Taksit';
+  if (/pad\s*z10\s*pro/i.test(t)) return 'Casper PAD Z10 PRO - 14.2" OLED, 6 Taksit';
   if (/ilk\s*ad[iı]m|hayalinizdeki\s*eve/i.test(t)) return 'İlk Adım Ödeme Sistemi (%5 Peşinat, 120 Ay Vade, Son Gün 31 Aralık)';
   if (/k[iı][sş]\s*festivali|i[sş][iı]l\s*i[sş][iı]l|jsil\s*isil/i.test(t)) return 'Işıl Işıl İstanbul Kış Festivali (11 Aralık – 10 Ocak)';
-  if (/folkart/i.test(t)) return 'Folkart Mona Mavişehir — İzmir\'de Hayat Terasa Açılıyor';
-  if (/oliville|wyndham/i.test(t)) return 'Oliville Wyndham — Golden Visa, 12 Ay Vade';
-  if (/albert\s*genau|alberigenau/i.test(t)) return 'Balkonu Odaya Dönüştürür — Ödüllü Cam Balkon';
-  if (/anahtar\s*kelime\s*sinp|sinpa[sş]/i.test(t)) return 'İster Ev İster Araba — Anahtar Kelime Sinpaş YTS (Oktay Kaynarca)';
+  if (/folkart/i.test(t)) return 'Folkart Mona Mavişehir - İzmir\'de Hayat Terasa Açılıyor';
+  if (/oliville|wyndham/i.test(t)) return 'Oliville Wyndham - Golden Visa, 12 Ay Vade';
+  if (/albert\s*genau|alberigenau/i.test(t)) return 'Balkonu Odaya Dönüştürür - Ödüllü Cam Balkon';
+  if (/anahtar\s*kelime\s*sinp|sinpa[sş]/i.test(t)) return 'İster Ev İster Araba - Anahtar Kelime Sinpaş YTS (Oktay Kaynarca)';
   if (/3\.000\.000/i.test(t)) return '3.000.000 TL\'lik Araba Ayda 30.000 TL Peşinatsız';
-  if (/arac[iı]na\s*giden\s*plan|evine\s*giden.*plan/i.test(t)) return 'Evine / Aracına Giden Plan Hazır — 7. Ayda Teslim';
+  if (/arac[iı]na\s*giden\s*plan|evine\s*giden.*plan/i.test(t)) return 'Evine / Aracına Giden Plan Hazır - 7. Ayda Teslim';
   if (/7\.\s*ayda\s*teslim/i.test(t)) return 'Doğru Plan ile 7. Ayda Teslim';
-  if (/tk\s*asistan/i.test(t)) return 'TK Asistan — Seyahatin Her Adımında Yanında';
+  if (/tk\s*asistan/i.test(t)) return 'TK Asistan - Seyahatin Her Adımında Yanında';
   if (/official\s*store/i.test(t)) return 'Turkish Airlines Official Store';
-  if (/1000\s*megabit|superfiber|ilk\s*2\s*ay\s*ücretsiz/i.test(t)) return 'Superonline Fiber — İlk 2 Ay Ücretsiz (950 TL/Ay)';
-  if (/playstore|operat[öo]r.*mobil\s*[öo]deme/i.test(t)) return 'Playstore.com — Tüm Operatörlerden Mobil Ödeme, 12 Taksit';
-  if (/en\s*prestijli\s*numarasi\s*444/i.test(t)) return 'Türkiye\'nin En Prestijli Numarası 444 — Bu İşte Beraberiz';
-  if (/bu\s*fiyatlara\s*u[çc]ars[iı]n/i.test(t)) return 'AJet Mobil — Bu Fiyatlara Uçarsın!';
-  if (/ets'des|bu\s*yaz\s*da\s*ets|erken\s*al.*az\s*öde/i.test(t)) return 'Bu Yaz da ETS\'desin — %45\'e Varan Erken Rezervasyon';
-  if (/e-class/i.test(t)) return 'Mercedes-Benz E-Class — Yenilikçi Teknoloji, Rafine Konfor';
+  if (/1000\s*megabit|superfiber|ilk\s*2\s*ay\s*ücretsiz/i.test(t)) return 'Superonline Fiber - İlk 2 Ay Ücretsiz (950 TL/Ay)';
+  if (/playstore|operat[öo]r.*mobil\s*[öo]deme/i.test(t)) return 'Playstore.com - Tüm Operatörlerden Mobil Ödeme, 12 Taksit';
+  if (/en\s*prestijli\s*numarasi\s*444/i.test(t)) return 'Türkiye\'nin En Prestijli Numarası 444 - Bu İşte Beraberiz';
+  if (/bu\s*fiyatlara\s*u[çc]ars[iı]n/i.test(t)) return 'AJet Mobil - Bu Fiyatlara Uçarsın!';
+  if (/ets'des|bu\s*yaz\s*da\s*ets|erken\s*al.*az\s*öde/i.test(t)) return 'Bu Yaz da ETS\'desin - %45\'e Varan Erken Rezervasyon';
+  if (/e-class/i.test(t)) return 'Mercedes-Benz E-Class - Yenilikçi Teknoloji, Rafine Konfor';
   if (/porsche/i.test(t)) return 'Her Koşulda Üstün Porsche Performansı';
   if (/volvo\s*es90/i.test(t)) return 'Tamamen Elektrikli Volvo ES90';
-  if (/audi\s*a3/i.test(t)) return 'Değişimin Kapısını Aç — Yeni Audi A3';
-  if (/t-roc/i.test(t)) return 'Yeni Volkswagen T-Roc Style — Çok Özel Fiyatlarla';
-  if (/jeep.*compass/i.test(t)) return 'Jeep Compass — Orijinal Jeep';
-  if (/alpine\s*a290/i.test(t)) return '%100 Elektrikli Alpine A290 — 220 HP, 0-100 km/s 6,4 sn';
-  if (/2plan|suv\s*aracini/i.test(t)) return 'SUV Aracını Anında Sat — Hemen Ön Teklif Al';
+  if (/audi\s*a3/i.test(t)) return 'Değişimin Kapısını Aç - Yeni Audi A3';
+  if (/t-roc/i.test(t)) return 'Yeni Volkswagen T-Roc Style - Çok Özel Fiyatlarla';
+  if (/jeep.*compass/i.test(t)) return 'Jeep Compass - Orijinal Jeep';
+  if (/alpine\s*a290/i.test(t)) return '%100 Elektrikli Alpine A290 - 220 HP, 0-100 km/s 6,4 sn';
+  if (/2plan|suv\s*aracini/i.test(t)) return 'SUV Aracını Anında Sat - Hemen Ön Teklif Al';
   if (/carvak/i.test(t)) return 'Carvak İkinci El Araç Fırsatları';
   if (/petlas/i.test(t)) return 'Sen Güçlü Dur Diye Biz Durmadan Çalışıyoruz';
-  if (/castrol/i.test(t)) return 'Castrol MAGNATEC — Ford\'un Bi Bildiği Var';
+  if (/castrol/i.test(t)) return 'Castrol MAGNATEC - Ford\'un Bi Bildiği Var';
   if (/opet/i.test(t)) return 'Herkesin Keyfine Göre Kahvesi Opet\'te';
-  if (/wings.*100\.000/i.test(t)) return 'Wings — 100.000\'e Varan Mil Puan Ayrıcalığı';
-  if (/birikimin\s*i[çc]in\s*net/i.test(t)) return 'Avantajlı Hesap — Birikimin İçin Net Kazanç';
-  if (/günlük\s*hayat\s*hesap/i.test(t)) return 'Günlük Hayat Hesap — Bugün Hayat\'tan Ne Kazandın?';
+  if (/wings.*100\.000/i.test(t)) return 'Wings - 100.000\'e Varan Mil Puan Ayrıcalığı';
+  if (/birikimin\s*i[çc]in\s*net/i.test(t)) return 'Avantajlı Hesap - Birikimin İçin Net Kazanç';
+  if (/günlük\s*hayat\s*hesap/i.test(t)) return 'Günlük Hayat Hesap - Bugün Hayat\'tan Ne Kazandın?';
   if (/trendyol/i.test(t)) return 'Türk Futbolunun En Büyük Destekçisi Trendyol Süper Lig';
   if (/ki[gğ][iı]l[iı]/i.test(t)) return 'Yeni Yıl Fırsatları %50 İndirim';
   if (/vogel/i.test(t)) return 'Vogel Yeni Kış Koleksiyonu';
   if (/north\s*sails|nobth\s*sails/i.test(t)) return 'Aralık Fırsatları Net %60 İndirim';
-  if (/zen'siz/i.test(t)) return 'Yeni Yıl Zen\'siz Olmaz — Seçili Pırlantalarda %50 İndirim';
+  if (/zen'siz/i.test(t)) return 'Yeni Yıl Zen\'siz Olmaz - Seçili Pırlantalarda %50 İndirim';
   if (/bambi|bombl\s*yatak/i.test(t)) return 'Bambi\'de Yılın Son Fırsatları';
-  if (/magnimore/i.test(t)) return 'Ecem Erkek & Seda Bakan\'ın Magnezyum Tercihi — Magnimore Plus';
+  if (/magnimore/i.test(t)) return 'Ecem Erkek & Seda Bakan\'ın Magnezyum Tercihi - Magnimore Plus';
   if (/miele/i.test(t)) return 'Miele Dünyasını Keşfedin (%25–%30 İndirim)';
-  if (/iphone\s*degis\s*tokus/i.test(t)) return 'iPhone Değiş Tokuş — Eski Cihaz Bedeline Ek 6.000 TL İndirim';
+  if (/iphone\s*degis\s*tokus/i.test(t)) return 'iPhone Değiş Tokuş - Eski Cihaz Bedeline Ek 6.000 TL İndirim';
   if (/schönbrunn/i.test(t)) return 'Schönbrunn Saray Orkestrası (13 Mayıs 2027)';
   if (/michel\s*cami/i.test(t)) return 'Michel Camilo & Tomatito Konseri';
   if (/do[gğ]a.*bursluluk/i.test(t)) return 'Türkiye\'nin Doğa\'sında Bursluluk Sınavı (9–10 Ocak 2027)';
   if (/u[gğ]ur.*bursluluk/i.test(t)) return 'Uğur Bursluluk Sınavı (9–10 Ocak 2027)';
-  if (/terakki/i.test(t)) return 'Öğrenci Kabul Sınavı — Tek Terakki İki Yerleşke';
+  if (/terakki/i.test(t)) return 'Öğrenci Kabul Sınavı - Tek Terakki İki Yerleşke';
   if (/düzey\s*belirleme/i.test(t)) return 'Düzey Belirleme Sınavı (9 Ocak 2027)';
   if (/h[iı]zl[iı]\s*[çc]i[çc]ek|hizh\s*cicek/i.test(t)) return 'Hediyeni Unuttun Mu? 30 Dakikada Kapında';
-  if (/kalbimde|kolbimde/i.test(t)) return '27 Aralık Aktüel Ürünler — Kalbimde Benim';
+  if (/kalbimde|kolbimde/i.test(t)) return '27 Aralık Aktüel Ürünler - Kalbimde Benim';
   if (/stablex/i.test(t)) return 'Kripto Para Piyasasında Hafta Sonu Altın Alabilirsin';
   if (/1\s*milyar/i.test(t)) return 'Yılbaşı Büyük İkramiye 1 Milyar TL';
   if (/t[üu]rk\s*alt[iı]n|tork\s*altin/i.test(t)) return 'Biz Türkiye İçin Varız (turkaltinisletmeleri.com)';
   if (/lilly|answers\s*for\s*patients/i.test(t)) return 'We\'ll Never Stop Looking for Answers for Patients';
   if (/t[üu]rkiye'ye\s*de[gğ]er/i.test(t)) return 'İnsana, Üretime ve Geleceğe Verilen Değer';
-  if (/vinov/i.test(t)) return 'VakıfBank Vinov İş Yeri Mobil — Tahsilatlar Artık Cebinizde';
-  if (/metal\s*kredi\s*kart|reserve/i.test(t)) return 'VakıfBank Metal Kredi Kartları — Her Anınızı Özel Yaşayın';
+  if (/vinov/i.test(t)) return 'VakıfBank Vinov İş Yeri Mobil - Tahsilatlar Artık Cebinizde';
+  if (/metal\s*kredi\s*kart|reserve/i.test(t)) return 'VakıfBank Metal Kredi Kartları - Her Anınızı Özel Yaşayın';
   if (/sermaye\s*piyasalar/i.test(t)) return 'Finansal Altyapı Hizmetleri Kurumsal';
-  if (/ak[iı]ll[iı]\s*fatura/i.test(t)) return 'Akıllı Fatura — Ücretsiz (Video Pre-roll)';
+  if (/ak[iı]ll[iı]\s*fatura/i.test(t)) return 'Akıllı Fatura - Ücretsiz (Video Pre-roll)';
   if (/daha\s*17|dahaizoyun|dahatzoyun/i.test(t)) return 'Daha 17 Oyunu Yayında';
   if (/swarovski/i.test(t)) return 'Swarovski Video Pre-roll (15 sn)';
   if (/fiat\s*topolino/i.test(t)) return 'Yapı Kredi Step\'ten Fiat Topolino Çekilişi!';
@@ -264,7 +264,7 @@ function extractCampaign(brand, ocrText, vastInfo = '') {
     if (parts.length > 0) {
       let headline = parts[0];
       if (parts.length > 1 && (headline.length + parts[1].length) < 68) {
-        headline += ' — ' + parts[1];
+        headline += ' - ' + parts[1];
       }
       if (headline.length > 78) headline = headline.slice(0, 75).trim() + '…';
       return headline;
@@ -475,7 +475,7 @@ async function hasGoogleAdChoices(imgPath) {
   }
 }
 
-const NON_PREMIUM_BRAND_RE = /^(ignore_this_destination\.com|jlcpcb\.com|youtube\.com|contabo\.com|globalbasecombat)$/i;
+const NON_PREMIUM_BRAND_RE = /^(ignore_this_destination\.com|jlcpcb\.com|youtube\.com|contabo\.com|globalbasecombat|occasion|getyourguide|mignton)$/i;
 
 // Filter out Google AdChoices creatives & convert remaining to compressed WebP
 const imgMap = new Map();
@@ -548,7 +548,7 @@ function buildHtml(isArchivePage) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Dijital Premium Reklamverenler Raporu — ${reportDateTR}</title>
+  <title>Dijital Premium Reklamverenler Raporu - ${reportDateTR}</title>
   <style>
     :root {
       --bg: #f4f6fb;
@@ -579,7 +579,7 @@ function buildHtml(isArchivePage) {
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Clean Editorial Top Header — Soft Pastel Navy / Crimson / White */
+    /* Clean Editorial Top Header - Soft Pastel Navy / Crimson / White */
     .top-header {
       background: var(--surface);
       border-top: 3px solid var(--accent);
@@ -1279,12 +1279,12 @@ function renderNav() {
 
   const ownHtml = ownSites.map(s => {
     const cnt = groupByCampaign(ROWS.filter(r => r.site === s.site)).length;
-    return \`<button class="own-site-btn \${activeTab === s.site ? 'active' : ''}" onclick="closeMobileDrawer();selectTab('\${esc(s.site)}')" title="\${esc(s.site)} — Saat: \${esc(s.scanTime)} (\${cnt} kampanya)">\${favImg(s.domain, 'site-favicon')}<span>\${esc(s.site)}</span><span class="own-cnt">\${cnt}</span></button>\`;
+    return \`<button class="own-site-btn \${activeTab === s.site ? 'active' : ''}" onclick="closeMobileDrawer();selectTab('\${esc(s.site)}')" title="\${esc(s.site)} - Saat: \${esc(s.scanTime)} (\${cnt} kampanya)">\${favImg(s.domain, 'site-favicon')}<span>\${esc(s.site)}</span><span class="own-cnt">\${cnt}</span></button>\`;
   }).join('');
 
   const compHtml = compSites.map(s => {
     const cnt = groupByCampaign(ROWS.filter(r => r.site === s.site)).length;
-    return \`<button class="site-tab-btn \${activeTab === s.site ? 'active' : ''}" onclick="closeMobileDrawer();selectTab('\${esc(s.site)}')" title="\${esc(s.site)} — Saat: \${esc(s.scanTime)} (\${cnt} kampanya)">\${favImg(s.domain, 'site-favicon')}<span class="site-tab-name">\${esc(s.site)}</span><span class="site-tab-count">\${cnt}</span></button>\`;
+    return \`<button class="site-tab-btn \${activeTab === s.site ? 'active' : ''}" onclick="closeMobileDrawer();selectTab('\${esc(s.site)}')" title="\${esc(s.site)} - Saat: \${esc(s.scanTime)} (\${cnt} kampanya)">\${favImg(s.domain, 'site-favicon')}<span class="site-tab-name">\${esc(s.site)}</span><span class="site-tab-count">\${cnt}</span></button>\`;
   }).join('');
 
   document.getElementById('ownSitesNav').innerHTML = ownHtml;
@@ -1475,10 +1475,10 @@ function renderGlobalTable() {
         \`<tr class="clickable-row" onclick="openLightboxByIdx(\${g.firstGlobalIdx})"><td class="center">\${i + 1}</td><td>\${brandFav(g.brand)}<b>\${esc(g.brand)}</b></td><td>\${esc(g.campaign)}</td><td>\${secBadge(g.sector)}</td><td>\${esc(Array.from(g.sites).join(', '))}</td><td>\${renderPlacementsCell(g.placements)}</td></tr>\`
       ).join('') + '</tbody></table></div>';
   } else {
-    // Visual Tangram mode — show up to 60 matching creatives (or all when filtered)
+    // Visual Tangram mode - show up to 60 matching creatives (or all when filtered)
     const shown = (q || fmt || sec || br) ? list : list.slice(0, 48);
     box.innerHTML =
-      (!q && !fmt && !sec && !br && list.length > 48 ? '<div style="font-size:12px;color:#6b7280;margin-bottom:10px;">İlk 48 görsel gösteriliyor — belirli marka/sektör/format görmek için yukarıdan filtreleyin. Görsele tıklayarak hangi sitelerde yayında olduğunu görebilirsiniz.</div>' : '<div style="font-size:12px;color:#6b7280;margin-bottom:10px;">' + shown.length + ' eşleşen reklam görseli — büyütmek ve yayınlandığı tüm siteleri görmek için görsele tıklayın.</div>') +
+      (!q && !fmt && !sec && !br && list.length > 48 ? '<div style="font-size:12px;color:#6b7280;margin-bottom:10px;">İlk 48 görsel gösteriliyor - belirli marka/sektör/format görmek için yukarıdan filtreleyin. Görsele tıklayarak hangi sitelerde yayında olduğunu görebilirsiniz.</div>' : '<div style="font-size:12px;color:#6b7280;margin-bottom:10px;">' + shown.length + ' eşleşen reklam görseli - büyütmek ve yayınlandığı tüm siteleri görmek için görsele tıklayın.</div>') +
       '<div class="creative-feed">' +
       shown.map(r => {
         const gIdx = ROWS.indexOf(r);
@@ -1557,7 +1557,7 @@ function openLightboxByIdx(idx) {
   const r = ROWS[idx];
   if (!r || !r.imgSrc) return;
   document.getElementById('lbImg').src = r.imgSrc;
-  document.getElementById('lbTitle').innerHTML = esc(r.brand) + ' — ' + esc(r.campaign) + ' ' + secBadge(r.sector);
+  document.getElementById('lbTitle').innerHTML = esc(r.brand) + ' - ' + esc(r.campaign) + ' ' + secBadge(r.sector);
   document.getElementById('lbSub').textContent = r.site + ' · ' + r.format + ' · ' + r.platform + ' · ' + r.dimensions + ' · Saat: ' + r.scanTime;
 
   // Find all sites running the EXACT same campaign (brand + campaign)

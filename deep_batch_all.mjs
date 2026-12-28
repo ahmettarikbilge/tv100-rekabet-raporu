@@ -297,6 +297,22 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
       });
     }
 
+    const PROG_RE = /google_ads_iframe|googlesyndication|safeframe|tpc\.googlesyndication|adservice\.google|doubleclick\.net\/pagead|criteo|rtbhouse|yango|yandex|yastatic|taboola|outbrain|mgid|adnxs|pubmatic|rubicon|openx|ilan\.gov\.tr/i;
+    const HB_PROG_RE = /yango|yandex|criteo|pubmatic|rubicon|appnexus|openx|mgid|taboola|outbrain|adform|rtbhouse|triplelift|sovrn|gumgum|smartadserver|onetag|smilewanted|teads|ix/i;
+
+    function isProgrammaticNode(el) {
+      if (!el) return true;
+      if (el.closest('[data-db-rejected="1"], ins.adsbygoogle')) return true;
+      if (el.querySelector && el.querySelector('[data-db-rejected="1"], ins.adsbygoogle, #abgc, #cbb, [aria-label*="AdChoices" i], [href*="adssettings.google"], [href*="criteo.com/privacy"]')) return true;
+      if (el.tagName === 'IFRAME' && PROG_RE.test(`${el.id || ''} ${el.className || ''} ${el.src || ''} ${el.name || ''}`)) return true;
+      if (el.querySelectorAll) {
+        for (const f of el.querySelectorAll('iframe')) {
+          if (PROG_RE.test(`${f.id || ''} ${f.className || ''} ${f.src || ''} ${f.name || ''}`)) return true;
+        }
+      }
+      return false;
+    }
+
     try {
       if (window.googletag && typeof window.googletag.pubads === 'function') {
         const slots = window.googletag.pubads().getSlots() || [];
@@ -311,11 +327,14 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
           const hbBidder = targeting.hb_bidder?.[0] || null;
           const isBackfill = Boolean(resp?.isBackfill);
           const hasLineItem = Boolean(resp?.lineItemId);
+          const hasYieldGroup = Array.isArray(resp?.yieldGroupIds) && resp.yieldGroupIds.length > 0;
 
-          if (!resp || isBackfill || !hasLineItem || (hbBidder && /yandex|criteo|pubmatic|rubicon|appnexus|openx|mgid|taboola|outbrain|adform|rtbhouse/i.test(hbBidder))) {
+          if (!resp || isBackfill || !hasLineItem || hasYieldGroup || (hbBidder && HB_PROG_RE.test(hbBidder))) {
+            el.setAttribute('data-db-rejected', '1');
             out.filteredCount++;
             continue;
           }
+          el.setAttribute('data-db-approved', '1');
           register(el, {
             adUnitPath: slot.getAdUnitPath() || '',
             lineItemId: resp.lineItemId,
@@ -338,7 +357,8 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
       let els = [];
       try { els = Array.from(document.querySelectorAll(sel)); } catch { continue; }
       for (const el of els) {
-        if (el.closest('ins.adsbygoogle')) continue;
+        if (el.closest('[data-db-approved="1"]')) continue;
+        if (isProgrammaticNode(el)) { out.filteredCount++; continue; }
         if (!el.querySelector('img, iframe, video, canvas')) continue;
         register(el, { source: 'Direct/DOM' });
       }
@@ -346,11 +366,8 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
 
     // 2b. Unnamed / Direct HTML5 Iframes (e.g. Milat Turkcell 970x250, local ad servers)
     for (const f of document.querySelectorAll('iframe')) {
-      if (f.closest('ins.adsbygoogle')) continue;
-      if (/google_ads_iframe|googlesyndication|safeframe|ilan\.gov\.tr|yango|yandex|yastatic|criteo|taboola|mgid/i.test(`${f.id} ${f.className} ${f.src}`)) {
-        out.filteredCount++;
-        continue;
-      }
+      if (f.closest('[data-db-approved="1"]')) continue;
+      if (isProgrammaticNode(f)) { out.filteredCount++; continue; }
       const r = f.getBoundingClientRect();
       const w = Math.round(r.width), h = Math.round(r.height);
       const isAdBox = (w >= 700 && w <= 1300 && h >= 80 && h <= 360) ||
@@ -387,7 +404,8 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
       const st = getComputedStyle(el);
       if (st.position !== 'fixed' && st.position !== 'sticky') continue;
       if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity || '1') < 0.2) continue;
-      if (el.closest('ins.adsbygoogle, header, nav')) continue;
+      if (el.closest('[data-db-approved="1"], header, nav')) continue;
+      if (isProgrammaticNode(el)) { out.filteredCount++; continue; }
       const r = el.getBoundingClientRect();
       const w = Math.round(r.width), h = Math.round(r.height);
       if (w < 180 || h < 45 || r.bottom < 0 || r.top > vh) continue;
@@ -395,11 +413,6 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
       if (/çerez|cerez|kvkk|kişisel verilerin|bildirimlere izin/i.test(t) && t.length < 300) continue;
       const hasMedia = el.tagName === 'IFRAME' || el.tagName === 'VIDEO' || Boolean(el.querySelector('video, iframe, img, canvas'));
       if (!hasMedia) continue;
-      const hint = `${el.id || ''} ${el.className || ''}`.toLowerCase();
-      if (/google_ads_iframe|googlesyndication|safeframe|yango|yandex|yastatic|criteo|taboola|mgid/i.test(hint)) {
-        out.filteredCount++;
-        continue;
-      }
 
       const nearBottom = r.bottom >= vh - 90 && r.top >= vh * 0.35;
       const z = parseInt(st.zIndex || '0', 10) || 0;
