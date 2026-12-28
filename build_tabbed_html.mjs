@@ -1768,7 +1768,8 @@ async function exportExcel() {
     { header: 'Marka Adı', key: 'marka', width: 28 },
     { header: 'Kampanya', key: 'kampanya', width: 52 },
     { header: 'Sektör', key: 'sektor', width: 24 },
-    { header: 'Genel Merkez / İl', key: 'merkez', width: 26 }
+    { header: 'Genel Merkez / İl', key: 'merkez', width: 26 },
+    { header: 'Kreatif Görsel', key: 'gorsel', width: 20 }
   ];
 
   // Styled thick frozen header bar (Montserrat Bold)
@@ -1796,33 +1797,45 @@ async function exportExcel() {
   dedup.forEach((r, idx) => {
     const sObj = SITES.find(s => s.site === r.site);
     const siteUrl = sObj?.url || ('https://' + r.domain);
+    let imgFullUrl = '';
+    if (r.imgSrc) {
+      try {
+        imgFullUrl = location.protocol.startsWith('http')
+          ? new URL(r.imgSrc, location.href).href
+          : ('https://tv100.ahmettarikbilge.com/' + r.imgSrc.replace(/^\/+/, ''));
+      } catch {
+        imgFullUrl = 'https://tv100.ahmettarikbilge.com/' + r.imgSrc.replace(/^\/+/, '');
+      }
+    }
     const row = ws.addRow({
       tarih: REPORT_DATE,
       site: { text: r.site, hyperlink: siteUrl },
       marka: r.brand,
       kampanya: r.campaign,
       sektor: r.sector,
-      merkez: BRAND_HQ[r.brand] || 'Belirtilmedi'
+      merkez: BRAND_HQ[r.brand] || 'Belirtilmedi',
+      gorsel: imgFullUrl ? { text: 'Görseli Aç', hyperlink: imgFullUrl } : '-'
     });
     row.height = 24;
     const isAlt = idx % 2 === 1;
     row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+      const isLink = colNumber === 2 || (colNumber === 7 && Boolean(imgFullUrl));
       cell.font = {
         name: 'Montserrat',
         size: 10,
         bold: colNumber === 3,
-        color: { argb: colNumber === 2 ? 'FF1D4ED8' : 'FF1F2D47' },
-        underline: colNumber === 2
+        color: { argb: isLink ? 'FF1D4ED8' : 'FF1F2D47' },
+        underline: isLink
       };
       if (isAlt) {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF7F9FD' } };
       }
-      cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true, indent: 1 };
+      cell.alignment = { vertical: 'middle', horizontal: colNumber === 7 ? 'center' : 'left', wrapText: true, indent: colNumber === 7 ? 0 : 1 };
       cell.border = thinBorder;
     });
   });
 
-  ws.autoFilter = { from: 'A1', to: 'F1' };
+  ws.autoFilter = { from: 'A1', to: 'G1' };
 
   const buf = await wb.xlsx.writeBuffer();
   const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
