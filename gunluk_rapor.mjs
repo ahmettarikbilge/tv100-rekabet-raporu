@@ -15,6 +15,8 @@ if (forceFresh) {
     for (const d of fs.readdirSync(deepRoot)) {
       const f = path.join(deepRoot, d, 'deep_scan.json');
       if (fs.existsSync(f)) fs.unlinkSync(f);
+      const cr = path.join(deepRoot, d, 'creatives');
+      if (fs.existsSync(cr)) fs.rmSync(cr, { recursive: true, force: true });
     }
   }
 }

@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Dijital Premium Reklamverenler Raporu — 28 Aralık 2026</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-soft: #f7f9fd;
+      --border: #dfe6f2;
+      --border-strong: #c5d2e8;
+      --text: #1f2d47;
+      --text-secondary: #445573;
+      --muted: #6f7f99;
+      --ink: #2b3f66;
+      --ink-hover: #223354;
+      --ink-soft: #eaf0fa;
+      --accent: #c94a58;
+      --accent-hover: #b53d4b;
+      --accent-soft: #fdf2f3;
+      --accent-border: #f0c9ce;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Clean Editorial Top Header — Soft Pastel Navy / Crimson / White */
+    .top-header {
+      background: var(--surface);
+      border-top: 3px solid var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .top-header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--text);
+    }
+    .meta-pills { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 4px; font-size: 12px; color: var(--muted); }
+    .meta-pill { display: inline-flex; align-items: center; gap: 5px; }
+    .meta-pill strong { color: var(--text-secondary); font-weight: 600; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .archive-select {
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .action-btn {
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--surface);
+      color: var(--text);
+      transition: background .12s, border-color .12s;
+    }
+    .action-btn:hover { background: var(--ink-soft); border-color: var(--ink); }
+    .btn-csv { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .btn-csv:hover { background: var(--ink-hover); border-color: var(--ink-hover); }
+
+    /* Minimal Sticky Navigation */
+    .nav-wrapper {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255,255,255,0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px 12px;
+    }
+    .nav-inner { max-width: 1480px; margin: 0 auto; }
+    .own-sites-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .own-site-btn {
+      position: relative;
+      min-width: 136px;
+      padding: 8px 16px 7px;
+      border-radius: 8px;
+      border: 1.5px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all .14s;
+    }
+    .own-site-btn:hover { border-color: var(--accent); background: #fbe8ea; }
+    .own-site-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 3px 10px rgba(201,74,88,.22); }
+    .own-site-btn .site-favicon { width: 20px; height: 20px; }
+    .own-site-btn .own-cnt {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .own-site-btn.active .own-cnt { color: #fde2e5; }
+    .summary-tab-row { display: flex; justify-content: center; margin-top: 10px; }
+    .summary-tab-btn {
+      width: 100%;
+      max-width: 300px;
+      padding: 10px 24px;
+      border-radius: 9px;
+      border: 1.5px solid var(--ink);
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: .2px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(43,63,102,.08);
+      transition: all .14s;
+    }
+    .summary-tab-btn:hover { background: var(--ink-soft); transform: translateY(-1px); }
+    .summary-tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      box-shadow: 0 4px 12px rgba(201,74,88,.24);
+    }
+
+    /* Mobile-only compact sticky bar & drawer */
+    .mobile-nav-bar { display: none; }
+    .mobile-drawer-backdrop { display: none; }
+    .mob-site-acc { display: none; }
+
+    @media (max-width: 768px) {
+      .top-header { padding: 12px 14px; gap: 8px; }
+      .top-header h1 { font-size: 15.5px; }
+      .meta-pills { margin-top: 2px; font-size: 11.5px; }
+      .header-actions { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+      .btn-print { display: none; }
+      .nav-wrapper { padding: 8px 12px; }
+      .desktop-nav-inner { display: none; }
+      .mobile-nav-bar {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .mob-bar-btn {
+        padding: 9px 10px;
+        border-radius: 7px;
+        border: 1.5px solid #cbd5e1;
+        background: #fff;
+        color: var(--text);
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .mob-bar-btn.primary-active { background: var(--ink); color: #fff; border-color: var(--ink); }
+      .mobile-drawer-backdrop.open {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(15,23,42,.55);
+        z-index: 300;
+      }
+      .mobile-drawer {
+        position: fixed;
+        left: 0; right: 0; bottom: 0;
+        max-height: 82vh;
+        background: #fff;
+        border-radius: 16px 16px 0 0;
+        padding: 14px 14px 24px;
+        overflow-y: auto;
+        z-index: 301;
+        box-shadow: 0 -10px 30px rgba(0,0,0,.2);
+      }
+      .mobile-drawer-head {
+        display: flex; align-items: center; justify-content: space-between;
+        padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border);
+        font-weight: 700; font-size: 14px;
+      }
+      .mobile-drawer-close { border: 1px solid var(--border); background: #f8fafc; border-radius: 6px; width: 30px; height: 30px; font-size: 18px; cursor: pointer; }
+      .mobile-drawer .own-sites-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+      .mobile-drawer .own-site-btn { min-width: 0; width: 100%; }
+      .mobile-drawer .sites-grid-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .mobile-drawer .site-tab-btn { padding: 9px 4px 7px; }
+      .main-container { padding: 0 12px; margin: 14px auto 40px; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+      .kpi-card { padding: 11px 12px; }
+      .kpi-card:first-child { grid-column: span 2; }
+      .kpi-val { font-size: 20px; }
+      .summary-subnav {
+        display: flex !important;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        gap: 6px;
+        padding-bottom: 4px;
+        margin-bottom: 14px;
+      }
+      .subnav-btn { flex: 0 0 auto; padding: 8px 12px; font-size: 12px; white-space: nowrap; }
+      .section-card { padding: 14px 14px; }
+      .filter-row { grid-template-columns: 1fr; gap: 6px; }
+      .creative-feed { justify-content: center; gap: 12px; }
+      .creative-card { width: 100% !important; max-width: 100% !important; }
+      .creative-img-wrap { display: flex; justify-content: center; background: #fafafa; padding: 6px; }
+      .lightbox-inner { min-width: 0; width: 94vw; padding: 14px; }
+      .match-chip { padding: 7px 10px; }
+
+      /* Mobile-only simplified tables & site accordion */
+      .desk-site-tbl { display: none; }
+      .mob-site-acc {
+        display: block;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface-soft);
+        overflow: hidden;
+      }
+      .mob-site-acc summary {
+        list-style: none;
+        padding: 10px 12px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--ink);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .mob-site-acc summary::-webkit-details-marker { display: none; }
+      .mob-site-acc summary::after {
+        content: '▾';
+        font-size: 13px;
+        color: var(--muted);
+        transition: transform .15s;
+      }
+      .mob-site-acc[open] summary::after { transform: rotate(180deg); }
+      .mob-site-acc .tbl-wrap { background: #fff; border-top: 1px solid var(--border); }
+      .tbl-site-mob td { padding: 8px 10px; font-size: 12px; }
+      .tbl-site-mob td:first-child { white-space: nowrap; }
+
+      /* Yönetici Özeti -> En Çok Görünen Markalar (sadece Marka Adı + Yayınlandığı Siteler, sıfır yatay scroll) */
+      .tbl-brands { table-layout: fixed; width: 100%; }
+      .tbl-brands th:nth-child(1), .tbl-brands td:nth-child(1),
+      .tbl-brands th:nth-child(3), .tbl-brands td:nth-child(3),
+      .tbl-brands th:nth-child(4), .tbl-brands td:nth-child(4),
+      .tbl-brands th:nth-child(6), .tbl-brands td:nth-child(6) { display: none; }
+      .tbl-brands th, .tbl-brands td { padding: 9px 7px; white-space: normal; word-break: break-word; vertical-align: top; }
+      .tbl-brands th:nth-child(2), .tbl-brands td:nth-child(2) { width: 42%; font-size: 12.5px; line-height: 1.35; }
+      .tbl-brands th:nth-child(5), .tbl-brands td:nth-child(5) { width: 58%; font-size: 11.5px; line-height: 1.45; color: var(--text-secondary); }
+
+      /* Yönetici Özeti -> Sektör Dağılımı (sadece Sektör + Toplam Yerleşim) */
+      .tbl-sectors { table-layout: fixed; width: 100%; }
+      .tbl-sectors th:nth-child(2), .tbl-sectors td:nth-child(2),
+      .tbl-sectors th:nth-child(4), .tbl-sectors td:nth-child(4) { display: none; }
+      .tbl-sectors th, .tbl-sectors td { padding: 10px 8px; white-space: normal; }
+      .tbl-sectors th:nth-child(1), .tbl-sectors td:nth-child(1) { width: 72%; }
+      .tbl-sectors th:nth-child(3), .tbl-sectors td:nth-child(3) { width: 28%; text-align: right; font-size: 14px; color: var(--ink); }
+    }
+
+    .sites-grid-nav { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 5px; }
+    @media (max-width: 1320px) { .sites-grid-nav { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+    @media (max-width: 720px) { .sites-grid-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+    .site-tab-btn {
+      position: relative;
+      padding: 7px 4px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+      transition: all .12s;
+      overflow: hidden;
+    }
+    .site-tab-btn:hover { border-color: var(--border-strong); background: var(--ink-soft); color: var(--ink); }
+    .site-tab-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .site-favicon { width: 18px; height: 18px; border-radius: 3px; object-fit: contain; background: #fff; padding: 1px; }
+    .site-favicon-lg { width: 22px; height: 22px; border-radius: 4px; vertical-align: middle; margin-right: 8px; object-fit: contain; background: #fff; border: 1px solid var(--border); padding: 2px; }
+    .site-favicon-sm { width: 15px; height: 15px; border-radius: 3px; vertical-align: middle; margin-right: 6px; object-fit: contain; }
+    .site-tab-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; line-height: 1.2; }
+    .site-tab-count {
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .site-tab-btn.active .site-tab-count { color: #cbd5e1; }
+
+    /* Main Content */
+    .main-container { max-width: 1320px; margin: 20px auto 64px; padding: 0 20px; }
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+    .section-title {
+      margin: 0 0 14px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #f3f4f6;
+    }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-top: 2.5px solid var(--ink); border-radius: 8px; padding: 14px 16px; }
+    .kpi-card:nth-child(2) { border-top-color: var(--accent); }
+    .kpi-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    th {
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .35px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid #edf1f8; vertical-align: middle; color: var(--text-secondary); }
+    td b { color: var(--text); font-weight: 600; }
+    tr:hover td { background: var(--surface-soft); }
+    .clickable-row { cursor: pointer; }
+    .center { text-align: center; }
+
+    /* Restrained Editorial Tags (No rainbow pills) */
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      color: var(--text-secondary);
+    }
+    .b-purple { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+    .b-amber { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+    .b-blue { background: #f8fafc; color: #1e293b; border-color: #cbd5e1; }
+    .b-green { background: #f9fafb; color: #4b5563; border-color: #e5e7eb; }
+    .b-gray { background: #f9fafb; color: #6b7280; border-color: #e5e7eb; }
+    .dims { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: var(--muted); }
+    .bar-bg { background: #e5e7eb; border-radius: 2px; height: 6px; width: 120px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 8px; }
+    .bar-fill { background: var(--ink); height: 100%; }
+
+    .filter-row { display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 820px) { .filter-row { grid-template-columns: 1fr 1fr; } }
+    .filter-row input, .filter-row select { width: 100%; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 6px; font-size: 12.5px; background: var(--surface); color: var(--text); }
+
+    /* Tangram / Natural-Size Side-by-Side Creative Gallery */
+    .creative-feed {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: flex-start;
+      gap: 14px;
+    }
+    .creative-card {
+      width: fit-content;
+      max-width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      display: inline-flex;
+      flex-direction: column;
+    }
+    .creative-card-head {
+      padding: 8px 11px;
+      border-bottom: 1px solid #f3f4f6;
+      background: #fafafa;
+      width: 100%;
+      max-width: 100%;
+    }
+    .creative-head-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .creative-brand { font-size: 12.5px; font-weight: 700; color: var(--text); }
+    .creative-meta { font-size: 10.5px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .creative-campaign {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+    .creative-img-wrap {
+      display: block;
+      background: #fff;
+      line-height: 0;
+    }
+    .creative-img-wrap img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      cursor: zoom-in;
+    }
+
+    .lightbox { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.82); z-index: 1000; align-items: center; justify-content: center; padding: 24px; }
+    .lightbox.open { display: flex; }
+    .lightbox-inner { background: #fff; border-radius: 10px; padding: 20px 24px; max-width: 94vw; max-height: 94vh; width: auto; min-width: min(92vw, 560px); overflow: auto; text-align: center; position: relative; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+    .lightbox-inner img { max-width: 100%; max-height: 62vh; border-radius: 4px; margin: 12px auto 0; display: block; border: 1px solid var(--border); }
+    .lightbox-close { position: absolute; top: 12px; right: 14px; width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--border); background: #fff; font-size: 18px; cursor: pointer; }
+    .lightbox-matches { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); text-align: left; }
+    .lightbox-matches-title { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .35px; color: var(--muted); margin-bottom: 8px; }
+    .match-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .match-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 6px;
+      border: 1px solid var(--border-strong); background: #f9fafb;
+      font-size: 12px; font-weight: 600; color: var(--text);
+      cursor: pointer; transition: all .12s;
+    }
+    .match-chip:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .match-chip span.m-sub { font-weight: 400; font-size: 11px; opacity: .75; }
+    .view-toggle { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden; }
+    .view-toggle button { border: none; background: #fff; padding: 5px 11px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .view-toggle button.active { background: var(--ink); color: #fff; }
+    .summary-subnav {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 960px) { .summary-subnav { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .subnav-btn {
+      padding: 12px 15px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      transition: all .14s;
+    }
+    .subnav-btn:hover { background: var(--ink-soft); border-color: var(--ink); color: var(--ink); }
+    .subnav-btn.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      box-shadow: inset 0 -3px 0 var(--accent), 0 3px 10px rgba(43,63,102,.16);
+    }
+    .subnav-btn .sn-cnt { font-size: 11px; opacity: .75; font-variant-numeric: tabular-nums; }
+    @media print { .nav-wrapper, .header-actions, .filter-row, .summary-subnav { display: none !important; } }
+  </style>
+</head>
+<body>
+
+<div class="top-header">
+  <div>
+    <h1>Dijital Premium Reklamverenler Raporu</h1>
+    <div class="meta-pills">
+      <span class="meta-pill"><strong>28 Aralık 2026</strong> · 11:43 – 12:18 (TSİ)</span>
+    </div>
+  </div>
+  <div class="header-actions">
+    <select class="archive-select" onchange="if(this.value) location.href=this.value" title="Geçmiş Rapor Arşivi">
+      <option value="../2026-12-28/" selected>Arşiv: 2026-12-28</option><option value="../2026-12-25/" >Arşiv: 2026-12-25</option>
+    </select>
+    <button class="action-btn btn-csv" onclick="exportCSV()">Excel (.csv) İndir</button>
+    <button class="action-btn btn-print" onclick="window.print()">Yazdır / PDF</button>
+  </div>
+</div>
+
+<div class="nav-wrapper">
+  <div class="nav-inner desktop-nav-inner">
+    <div class="own-sites-row" id="ownSitesNav"></div>
+    <div class="sites-grid-nav" id="sitesNav"></div>
+    <div class="summary-tab-row">
+      <button class="summary-tab-btn active" id="tab-summary" onclick="selectTab('__SUMMARY__')">
+        <span>Yönetici Özeti</span>
+      </button>
+    </div>
+  </div>
+  <div class="mobile-nav-bar">
+    <button class="mob-bar-btn primary-active" id="mob-tab-summary" onclick="selectTab('__SUMMARY__')">Yönetici Özeti</button>
+    <button class="mob-bar-btn" id="mob-sites-trigger" onclick="openMobileDrawer()">Siteler (30) ▾</button>
+  </div>
+</div>
+
+<div class="mobile-drawer-backdrop" id="mobileDrawerBackdrop" onclick="if(event.target===this) closeMobileDrawer()">
+  <div class="mobile-drawer">
+    <div class="mobile-drawer-head">
+      <span>Haber Siteleri (30)</span>
+      <button class="mobile-drawer-close" onclick="closeMobileDrawer()">×</button>
+    </div>
+    <div class="own-sites-row" id="mobOwnSitesNav"></div>
+    <div class="sites-grid-nav" id="mobSitesNav"></div>
+  </div>
+</div>
+
+<div class="main-container" id="mainContent"></div>
+
+<div class="lightbox" id="lightbox" onclick="if(event.target===this) closeLightbox()">
+  <div class="lightbox-inner">
+    <button class="lightbox-close" onclick="closeLightbox()">×</button>
+    <div id="lbTitle" style="font-size:15.5px;font-weight:700;padding-right:36px;color:#111827;"></div>
+    <div id="lbSub" style="font-size:12.5px;color:#6b7280;margin-top:4px;"></div>
+    <img id="lbImg" src="" alt="Reklam Görseli" />
+    <div class="lightbox-matches" id="lbMatches"></div>
+  </div>
+</div>
+
+<script>
+const REPORT_DATE = "28 Aralık 2026";
+const TIME_RANGE = "11:43 – 12:18 (TSİ)";
+const ROWS = [{"site":"TV100","domain":"tv100.com","scanTime":"11:45","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"Emlak Konut","sector":"Gayrimenkul & AVM","campaign":"İlk Adım Ödeme Sistemi (%5 Peşinat, 120 Ay Vade, Son Gün 31 Aralık)","creativeRelPath":"deep_reports/tv100.com/creatives/desk_home_r3_01_masthead_970x250.png","imgSrc":"gorseller/001_tv100.com_desk_home_r3_01_masthead_970x250.webp"},{"site":"TV100","domain":"tv100.com","scanTime":"11:45","format":"Video Pre-roll","platform":"Desktop – Haber Detay","dimensions":"300x169 (00:00:21)","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/tv100.com/creatives/desk_haber_2_preroll.png","imgSrc":"gorseller/002_tv100.com_desk_haber_2_preroll.webp"},{"site":"TV100","domain":"tv100.com","scanTime":"11:45","format":"Masthead","platform":"Mobil – Anasayfa","dimensions":"370x250","brand":"Binance","sector":"Kripto & Fintech","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/tv100.com/creatives/mob_home_r1_03_masthead_370x250.png","imgSrc":"gorseller/003_tv100.com_mob_home_r1_03_masthead_370x250.webp"},{"site":"Medyatava","domain":"medyatava.com","scanTime":"11:43","format":"Video Pre-roll","platform":"Desktop – Haber Detay","dimensions":"300x169 (00:00:19)","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/medyatava.com/creatives/desk_haber_1_preroll.png","imgSrc":"gorseller/004_medyatava.com_desk_haber_1_preroll.webp"},{"site":"Medyatava","domain":"medyatava.com","scanTime":"11:43","format":"Kare Banner (MPU)","platform":"Desktop – Haber Detay","dimensions":"300x250","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Doğru Plan ile 7. Ayda Teslim","creativeRelPath":"deep_reports/medyatava.com/creatives/desk_haber_1_01_kare_banner_mpu_300x250.png","imgSrc":"gorseller/005_medyatava.com_desk_haber_1_01_kare_banner_mpu_300x250.webp"},{"site":"Medyatava","domain":"medyatava.com","scanTime":"11:43","format":"Kare Banner (MPU)","platform":"Desktop – Haber Detay","dimensions":"300x250","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Evine / Aracına Giden Plan Hazır — 7. Ayda Teslim","creativeRelPath":"deep_reports/medyatava.com/creatives/desk_haber_1_02_kare_banner_mpu_300x250.png","imgSrc":"gorseller/006_medyatava.com_desk_haber_1_02_kare_banner_mpu_300x250.webp"},{"site":"Sabah","domain":"sabah.com.tr","scanTime":"11:47","format":"Kare Banner (MPU)","platform":"Desktop – Anasayfa","dimensions":"300x250","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Excalibur G915 — Güçlü. Hızlı. İnce. (20,5 mm)","creativeRelPath":"deep_reports/sabah.com.tr/creatives/desk_home_r1_03_kare_banner_mpu_300x250.png","imgSrc":"gorseller/007_sabah.com.tr_desk_home_r1_03_kare_banner_mpu_300x250.webp"},{"site":"Sabah","domain":"sabah.com.tr","scanTime":"11:47","format":"Masthead","platform":"Desktop – Haber Detay","dimensions":"970x250","brand":"İstanbul Alışveriş Merkezi (İFM)","sector":"Gayrimenkul & AVM","campaign":"Işıl Işıl İstanbul Kış Festivali (11 Aralık – 10 Ocak)","creativeRelPath":"deep_reports/sabah.com.tr/creatives/desk_haber_2_01_masthead_970x250.png","imgSrc":"gorseller/008_sabah.com.tr_desk_haber_2_01_masthead_970x250.webp"},{"site":"Sabah","domain":"sabah.com.tr","scanTime":"11:47","format":"Pageskin (Sayfa Giydirme)","platform":"Desktop – Haber Detay","dimensions":"143x900","brand":"Türk Telekom","sector":"Telekomünikasyon","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/sabah.com.tr/creatives/desk_haber_2_03_pageskin_sayfa_giydirme_143x900.png","imgSrc":"gorseller/009_sabah.com.tr_desk_haber_2_03_pageskin_sayfa_giydirme_143x900.webp"},{"site":"Sabah","domain":"sabah.com.tr","scanTime":"11:47","format":"Kare Banner (MPU)","platform":"Desktop – Haber Detay","dimensions":"300x250","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Casper PAD Z10 PRO — 14.2\" OLED, 6 Taksit","creativeRelPath":"deep_reports/sabah.com.tr/creatives/desk_haber_2_06_kare_banner_mpu_300x250.png","imgSrc":"gorseller/010_sabah.com.tr_desk_haber_2_06_kare_banner_mpu_300x250.webp"},{"site":"Sabah","domain":"sabah.com.tr","scanTime":"11:47","format":"Kare Banner (MPU)","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"3.000.000 TL'lik Araba Ayda 30.000 TL Peşinatsız","creativeRelPath":"deep_reports/sabah.com.tr/creatives/mob_home_r1_01_kare_banner_mpu_320x100.png","imgSrc":"gorseller/011_sabah.com.tr_mob_home_r1_01_kare_banner_mpu_320x100.webp"},{"site":"Sabah","domain":"sabah.com.tr","scanTime":"11:47","format":"Kare Banner (MPU)","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Doğru Plan ile 7. Ayda Teslim","creativeRelPath":"deep_reports/sabah.com.tr/creatives/mob_home_r2_01_kare_banner_mpu_320x100.png","imgSrc":"gorseller/012_sabah.com.tr_mob_home_r2_01_kare_banner_mpu_320x100.webp"},{"site":"Sabah","domain":"sabah.com.tr","scanTime":"11:47","format":"Kare Banner (MPU)","platform":"Mobil – Haber Detay","dimensions":"300x250","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Excalibur G915 — Güçlü. Hızlı. İnce. (20,5 mm)","creativeRelPath":"deep_reports/sabah.com.tr/creatives/mob_haber_1_03_kare_banner_mpu_300x250.png","imgSrc":"gorseller/013_sabah.com.tr_mob_haber_1_03_kare_banner_mpu_300x250.webp"},{"site":"Sabah","domain":"sabah.com.tr","scanTime":"11:47","format":"Kare Banner (MPU)","platform":"Mobil – Haber Detay","dimensions":"300x250","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Casper PAD Z10 PRO — 14.2\" OLED, 6 Taksit","creativeRelPath":"deep_reports/sabah.com.tr/creatives/mob_haber_1_06_kare_banner_mpu_300x250.png","imgSrc":"gorseller/014_sabah.com.tr_mob_haber_1_06_kare_banner_mpu_300x250.webp"},{"site":"A Haber","domain":"ahaber.com.tr","scanTime":"11:45","format":"Pageskin (Sayfa Giydirme)","platform":"Desktop – Anasayfa","dimensions":"187x600","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/ahaber.com.tr/creatives/desk_home_r1_04_pageskin_sayfa_giydirme_187x600.png","imgSrc":"gorseller/015_ahaber.com.tr_desk_home_r1_04_pageskin_sayfa_giydirme_187x600.webp"},{"site":"A Haber","domain":"ahaber.com.tr","scanTime":"11:45","format":"Pageskin (Sayfa Giydirme)","platform":"Desktop – Anasayfa","dimensions":"187x900","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Casper PAD Z10 PRO — 14.2\" OLED, 6 Taksit","creativeRelPath":"deep_reports/ahaber.com.tr/creatives/desk_home_r2_02_pageskin_sayfa_giydirme_187x900.png","imgSrc":"gorseller/016_ahaber.com.tr_desk_home_r2_02_pageskin_sayfa_giydirme_187x900.webp"},{"site":"A Haber","domain":"ahaber.com.tr","scanTime":"11:45","format":"Pageskin (Sayfa Giydirme)","platform":"Desktop – Anasayfa","dimensions":"187x900","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Casper Nirvana S100 AI — Peşin Fiyatına 6 Taksit","creativeRelPath":"deep_reports/ahaber.com.tr/creatives/desk_home_r3_01_pageskin_sayfa_giydirme_187x900.png","imgSrc":"gorseller/017_ahaber.com.tr_desk_home_r3_01_pageskin_sayfa_giydirme_187x900.webp"},{"site":"A Haber","domain":"ahaber.com.tr","scanTime":"11:45","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"Akbank","sector":"Bankacılık & Finans","campaign":"Kripto Para Piyasasında Hafta Sonu Altın Alabilirsin","creativeRelPath":"deep_reports/ahaber.com.tr/creatives/desk_home_r3_02_masthead_970x250.png","imgSrc":"gorseller/018_ahaber.com.tr_desk_home_r3_02_masthead_970x250.webp"},{"site":"A Haber","domain":"ahaber.com.tr","scanTime":"11:45","format":"Pageskin (Sayfa Giydirme)","platform":"Desktop – Haber Detay","dimensions":"187x900","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Casper PAD Z10 PRO — 14.2\" OLED, 6 Taksit","creativeRelPath":"deep_reports/ahaber.com.tr/creatives/desk_haber_1_01_pageskin_sayfa_giydirme_187x900.png","imgSrc":"gorseller/019_ahaber.com.tr_desk_haber_1_01_pageskin_sayfa_giydirme_187x900.webp"},{"site":"A Haber","domain":"ahaber.com.tr","scanTime":"11:45","format":"Masthead","platform":"Desktop – Haber Detay","dimensions":"1440x250","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Casper PAD Z10 PRO — 14.2\" OLED, 6 Taksit","creativeRelPath":"deep_reports/ahaber.com.tr/creatives/desk_haber_2_01_masthead_1440x250.png","imgSrc":"gorseller/020_ahaber.com.tr_desk_haber_2_01_masthead_1440x250.webp"},{"site":"A Haber","domain":"ahaber.com.tr","scanTime":"11:45","format":"Kare Banner (MPU)","platform":"Mobil – Anasayfa","dimensions":"390x100","brand":"Stablex","sector":"Kripto & Fintech","campaign":"Kripto Para Piyasasında Hafta Sonu Altın Alabilirsin","creativeRelPath":"deep_reports/ahaber.com.tr/creatives/mob_home_r1_01_kare_banner_mpu_390x100.png","imgSrc":"gorseller/021_ahaber.com.tr_mob_home_r1_01_kare_banner_mpu_390x100.webp"},{"site":"A Haber","domain":"ahaber.com.tr","scanTime":"11:45","format":"Kare Banner (MPU)","platform":"Mobil – Anasayfa","dimensions":"336x275","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Excalibur G887 — Büyük Ekran Büyük Heyecan","creativeRelPath":"deep_reports/ahaber.com.tr/creatives/mob_home_r1_02_kare_banner_mpu_336x275.png","imgSrc":"gorseller/022_ahaber.com.tr_mob_home_r1_02_kare_banner_mpu_336x275.webp"},{"site":"Yeni Şafak","domain":"yenisafak.com","scanTime":"11:48","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"955x250","brand":"Kuveyt Türk","sector":"Bankacılık & Finans","campaign":"Bana Göre Bankacılık — KOBİ'lere Özel Çözümler","creativeRelPath":"deep_reports/yenisafak.com/creatives/desk_home_r1_03_masthead_955x250.png","imgSrc":"gorseller/023_yenisafak.com_desk_home_r1_03_masthead_955x250.webp"},{"site":"Yeni Şafak","domain":"yenisafak.com","scanTime":"11:48","format":"Leaderboard / Yatay Banner","platform":"Desktop – Anasayfa","dimensions":"1080x100","brand":"Vogel","sector":"Moda & Perakende","campaign":"Vogel Yeni Kış Koleksiyonu","creativeRelPath":"deep_reports/yenisafak.com/creatives/desk_home_r1_04_leaderboard_yatay_banner_1080x100.png","imgSrc":"gorseller/024_yenisafak.com_desk_home_r1_04_leaderboard_yatay_banner_1080x100.webp"},{"site":"Yeni Şafak","domain":"yenisafak.com","scanTime":"11:48","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"955x250","brand":"Vakıf Katılım","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/yenisafak.com/creatives/desk_home_r2_05_masthead_955x250.png","imgSrc":"gorseller/025_yenisafak.com_desk_home_r2_05_masthead_955x250.webp"},{"site":"Yeni Şafak","domain":"yenisafak.com","scanTime":"11:48","format":"Banner (800x600)","platform":"Desktop – Anasayfa","dimensions":"800x600","brand":"Vakıf Katılım","sector":"Bankacılık & Finans","campaign":"Emeklilere 40.000 TL'ye Varan Promosyon","creativeRelPath":"deep_reports/yenisafak.com/creatives/desk_home_r2_06_banner_800x600_800x600.png","imgSrc":"gorseller/026_yenisafak.com_desk_home_r2_06_banner_800x600_800x600.webp"},{"site":"Yeni Şafak","domain":"yenisafak.com","scanTime":"11:48","format":"Masthead","platform":"Desktop – Haber Detay","dimensions":"955x250","brand":"Kuveyt Türk","sector":"Bankacılık & Finans","campaign":"Bana Göre Bankacılık — KOBİ'lere Özel Çözümler","creativeRelPath":"deep_reports/yenisafak.com/creatives/desk_haber_1_03_masthead_955x250.png","imgSrc":"gorseller/027_yenisafak.com_desk_haber_1_03_masthead_955x250.webp"},{"site":"Yeni Şafak","domain":"yenisafak.com","scanTime":"11:48","format":"Video Pre-roll","platform":"Desktop – Haber Detay","dimensions":"320x180 (00:00:27)","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/yenisafak.com/creatives/desk_haber_2_preroll.png","imgSrc":"gorseller/028_yenisafak.com_desk_haber_2_preroll.webp"},{"site":"Yeni Şafak","domain":"yenisafak.com","scanTime":"11:48","format":"Video Pre-roll","platform":"Desktop – Video","dimensions":"880x880 (00:00:27)","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/yenisafak.com/creatives/desk_video_1_preroll.png","imgSrc":"gorseller/029_yenisafak.com_desk_video_1_preroll.webp"},{"site":"Yeni Şafak","domain":"yenisafak.com","scanTime":"11:48","format":"Masthead","platform":"Desktop – Video","dimensions":"955x250","brand":"Kuveyt Türk","sector":"Bankacılık & Finans","campaign":"Bana Göre Bankacılık — KOBİ'lere Özel Çözümler","creativeRelPath":"deep_reports/yenisafak.com/creatives/desk_video_1_03_masthead_955x250.png","imgSrc":"gorseller/030_yenisafak.com_desk_video_1_03_masthead_955x250.webp"},{"site":"Yeni Şafak","domain":"yenisafak.com","scanTime":"11:48","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"350x100","brand":"Vogel","sector":"Moda & Perakende","campaign":"Vogel Yeni Kış Koleksiyonu","creativeRelPath":"deep_reports/yenisafak.com/creatives/mob_home_r1_02_mobil_banner_350x100.png","imgSrc":"gorseller/031_yenisafak.com_mob_home_r1_02_mobil_banner_350x100.webp"},{"site":"Yeni Şafak","domain":"yenisafak.com","scanTime":"11:48","format":"Masthead","platform":"Mobil – Anasayfa","dimensions":"370x176","brand":"Kuveyt Türk","sector":"Bankacılık & Finans","campaign":"Bana Göre Bankacılık — KOBİ'lere Özel Çözümler","creativeRelPath":"deep_reports/yenisafak.com/creatives/mob_home_r1_07_masthead_370x176.png","imgSrc":"gorseller/032_yenisafak.com_mob_home_r1_07_masthead_370x176.webp"},{"site":"Yeni Şafak","domain":"yenisafak.com","scanTime":"11:48","format":"Masthead","platform":"Mobil – Anasayfa","dimensions":"390x250","brand":"Fibabanka","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/yenisafak.com/creatives/mob_home_r1_08_masthead_390x250.png","imgSrc":"gorseller/033_yenisafak.com_mob_home_r1_08_masthead_390x250.webp"},{"site":"Yeni Şafak","domain":"yenisafak.com","scanTime":"11:48","format":"Kare Banner (MPU)","platform":"Mobil – Anasayfa","dimensions":"300x250","brand":"Vakıf Katılım","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/yenisafak.com/creatives/mob_home_r2_03_kare_banner_mpu_300x250.png","imgSrc":"gorseller/034_yenisafak.com_mob_home_r2_03_kare_banner_mpu_300x250.webp"},{"site":"Yeni Şafak","domain":"yenisafak.com","scanTime":"11:48","format":"Kare Banner (MPU)","platform":"Mobil – Anasayfa","dimensions":"300x250","brand":"Vakıf Katılım","sector":"Bankacılık & Finans","campaign":"Emeklilere 40.000 TL'ye Varan Promosyon","creativeRelPath":"deep_reports/yenisafak.com/creatives/mob_home_r2_04_kare_banner_mpu_300x250.png","imgSrc":"gorseller/035_yenisafak.com_mob_home_r2_04_kare_banner_mpu_300x250.webp"},{"site":"Yeni Şafak","domain":"yenisafak.com","scanTime":"11:48","format":"Half-Page (300x600)","platform":"Mobil – Anasayfa","dimensions":"320x480","brand":"Vakıf Katılım","sector":"Bankacılık & Finans","campaign":"Emeklilere 40.000 TL'ye Varan Promosyon","creativeRelPath":"deep_reports/yenisafak.com/creatives/mob_home_r2_06_half_page_300x600_320x480.png","imgSrc":"gorseller/036_yenisafak.com_mob_home_r2_06_half_page_300x600_320x480.webp"},{"site":"Yeni Şafak","domain":"yenisafak.com","scanTime":"11:48","format":"Masthead","platform":"Mobil – Anasayfa","dimensions":"390x250","brand":"Vakıf Katılım","sector":"Bankacılık & Finans","campaign":"Emeklilere 40.000 TL'ye Varan Promosyon","creativeRelPath":"deep_reports/yenisafak.com/creatives/mob_home_r2_08_masthead_390x250.png","imgSrc":"gorseller/037_yenisafak.com_mob_home_r2_08_masthead_390x250.webp"},{"site":"Yeni Şafak","domain":"yenisafak.com","scanTime":"11:48","format":"Masthead","platform":"Mobil – Haber Detay","dimensions":"320x142","brand":"Kuveyt Türk","sector":"Bankacılık & Finans","campaign":"Bana Göre Bankacılık — KOBİ'lere Özel Çözümler","creativeRelPath":"deep_reports/yenisafak.com/creatives/mob_haber_1_01_masthead_320x142.png","imgSrc":"gorseller/038_yenisafak.com_mob_haber_1_01_masthead_320x142.webp"},{"site":"En Son Haber","domain":"ensonhaber.com","scanTime":"11:47","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"1016x250","brand":"Turkcell Superonline","sector":"Telekomünikasyon","campaign":"Superonline Fiber — İlk 2 Ay Ücretsiz (950 TL/Ay)","creativeRelPath":"deep_reports/ensonhaber.com/creatives/desk_home_r3_01_masthead_1016x250.png","imgSrc":"gorseller/039_ensonhaber.com_desk_home_r3_01_masthead_1016x250.webp"},{"site":"Sözcü","domain":"sozcu.com.tr","scanTime":"11:51","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"1016x217","brand":"Fibabanka","sector":"Bankacılık & Finans","campaign":"Kiraz Hesap %43 Hoş Geldin Faizi","creativeRelPath":"deep_reports/sozcu.com.tr/creatives/desk_home_r1_08_masthead_1016x217.png","imgSrc":"gorseller/040_sozcu.com.tr_desk_home_r1_08_masthead_1016x217.webp"},{"site":"Milliyet","domain":"milliyet.com.tr","scanTime":"11:54","format":"Pageskin (Sayfa Giydirme)","platform":"Desktop – Anasayfa","dimensions":"465x600","brand":"Bambi Yatak","sector":"Yapı & Ev","campaign":"Bambi'de Yılın Son Fırsatları","creativeRelPath":"deep_reports/milliyet.com.tr/creatives/desk_home_r1_03_pageskin_sayfa_giydirme_465x600.png","imgSrc":"gorseller/041_milliyet.com.tr_desk_home_r1_03_pageskin_sayfa_giydirme_465x600.webp"},{"site":"Milliyet","domain":"milliyet.com.tr","scanTime":"11:54","format":"Kare Banner (MPU)","platform":"Desktop – Haber Detay","dimensions":"318x250","brand":"Etstur","sector":"Turizm & Havacılık","campaign":"Bu Yaz da ETS'desin — %45'e Varan Erken Rezervasyon","creativeRelPath":"deep_reports/milliyet.com.tr/creatives/desk_haber_1_03_kare_banner_mpu_318x250.png","imgSrc":"gorseller/042_milliyet.com.tr_desk_haber_1_03_kare_banner_mpu_318x250.webp"},{"site":"Milliyet","domain":"milliyet.com.tr","scanTime":"11:54","format":"Pageskin (Sayfa Giydirme)","platform":"Desktop – Video","dimensions":"465x600","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Casper PAD Z10 PRO — 14.2\" OLED, 6 Taksit","creativeRelPath":"deep_reports/milliyet.com.tr/creatives/desk_video_list_02_pageskin_sayfa_giydirme_465x600.png","imgSrc":"gorseller/043_milliyet.com.tr_desk_video_list_02_pageskin_sayfa_giydirme_465x600.webp"},{"site":"Milliyet","domain":"milliyet.com.tr","scanTime":"11:54","format":"Kare Banner (MPU)","platform":"Mobil – Anasayfa","dimensions":"378x250","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/milliyet.com.tr/creatives/mob_home_r1_02_kare_banner_mpu_378x250.png","imgSrc":"gorseller/044_milliyet.com.tr_mob_home_r1_02_kare_banner_mpu_378x250.webp"},{"site":"Milliyet","domain":"milliyet.com.tr","scanTime":"11:54","format":"Masthead","platform":"Mobil – Anasayfa","dimensions":"378x290","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/milliyet.com.tr/creatives/mob_home_r1_03_masthead_378x290.png","imgSrc":"gorseller/045_milliyet.com.tr_mob_home_r1_03_masthead_378x290.webp"},{"site":"Milliyet","domain":"milliyet.com.tr","scanTime":"11:54","format":"Pop-up / Interstitial","platform":"Mobil – Haber Detay","dimensions":"336x496","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/milliyet.com.tr/creatives/mob_haber_1_01_pop_up_interstitial_336x496.png","imgSrc":"gorseller/046_milliyet.com.tr_mob_haber_1_01_pop_up_interstitial_336x496.webp"},{"site":"Hürriyet","domain":"hurriyet.com.tr","scanTime":"11:54","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"1045x312","brand":"Volvo","sector":"Otomotiv & Akaryakıt","campaign":"Tamamen Elektrikli Volvo ES90","creativeRelPath":"deep_reports/hurriyet.com.tr/creatives/desk_home_r1_02_masthead_1045x312.png","imgSrc":"gorseller/047_hurriyet.com.tr_desk_home_r1_02_masthead_1045x312.webp"},{"site":"Hürriyet","domain":"hurriyet.com.tr","scanTime":"11:54","format":"Video Pre-roll","platform":"Desktop – Haber Detay","dimensions":"640x360 (00:00:06)","brand":"migros.com.tr","sector":"Diğer","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/hurriyet.com.tr/creatives/desk_haber_1_preroll.png","imgSrc":"gorseller/048_hurriyet.com.tr_desk_haber_1_preroll.webp"},{"site":"Hürriyet","domain":"hurriyet.com.tr","scanTime":"11:54","format":"Sponsorlu / Native","platform":"Desktop – Haber Detay","dimensions":"716x325","brand":"Koç Topluluğu (100. Yıl)","sector":"Holding & Kurumsal","campaign":"Koç Topluluğu 100 Yaşında — Okuldan Öğrendim Eğitim Hareketi","creativeRelPath":"deep_reports/hurriyet.com.tr/creatives/desk_haber_2_06_sponsorlu_native_716x325.png","imgSrc":"gorseller/049_hurriyet.com.tr_desk_haber_2_06_sponsorlu_native_716x325.webp"},{"site":"Mynet","domain":"mynet.com","scanTime":"11:57","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"1180x250","brand":"BİM","sector":"E-Ticaret & Perakende","campaign":"27 Aralık Aktüel Ürünler — Kalbimde Benim","creativeRelPath":"deep_reports/mynet.com/creatives/desk_home_r1_06_masthead_1180x250.png","imgSrc":"gorseller/050_mynet.com_desk_home_r1_06_masthead_1180x250.webp"},{"site":"Mynet","domain":"mynet.com","scanTime":"11:57","format":"Video Pre-roll","platform":"Desktop – Haber Detay","dimensions":"1100x619 (00:00:27)","brand":"Garanti BBVA","sector":"Bankacılık & Finans","campaign":"Garanti BBVA Mobil'den iPhone Kirala (Aylık 5.750 TL)","creativeRelPath":"deep_reports/mynet.com/creatives/desk_haber_2_preroll.png","imgSrc":"gorseller/051_mynet.com_desk_haber_2_preroll.webp"},{"site":"Mynet","domain":"mynet.com","scanTime":"11:57","format":"Masthead","platform":"Desktop – Video","dimensions":"970x90","brand":"Garanti BBVA","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/mynet.com/creatives/desk_video_list_01_masthead_970x90.png","imgSrc":"gorseller/052_mynet.com_desk_video_list_01_masthead_970x90.webp"},{"site":"Mynet","domain":"mynet.com","scanTime":"11:57","format":"Banner (787x250)","platform":"Desktop – Video","dimensions":"787x250","brand":"Garanti BBVA","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/mynet.com/creatives/desk_video_list_03_banner_787x250_787x250.png","imgSrc":"gorseller/053_mynet.com_desk_video_list_03_banner_787x250_787x250.webp"},{"site":"Mynet","domain":"mynet.com","scanTime":"11:57","format":"Masthead","platform":"Desktop – Video","dimensions":"1180x250","brand":"Garanti BBVA","sector":"Bankacılık & Finans","campaign":"Garanti BBVA Mobil'den iPhone Kirala (Aylık 5.750 TL)","creativeRelPath":"deep_reports/mynet.com/creatives/desk_video_1_04_masthead_1180x250.png","imgSrc":"gorseller/054_mynet.com_desk_video_1_04_masthead_1180x250.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Kule Banner","platform":"Desktop – Anasayfa","dimensions":"160x600","brand":"Türk Hava Yolları (THY)","sector":"Turizm & Havacılık","campaign":"TK Asistan — Seyahatin Her Adımında Yanında","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/desk_home_r1_02_kule_banner_160x600.png","imgSrc":"gorseller/055_yeniakit.com.tr_desk_home_r1_02_kule_banner_160x600.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"982x250","brand":"Vakıf Katılım","sector":"Bankacılık & Finans","campaign":"Emeklilere 40.000 TL'ye Varan Promosyon","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/desk_home_r1_03_masthead_982x250.png","imgSrc":"gorseller/056_yeniakit.com.tr_desk_home_r1_03_masthead_982x250.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"982x250","brand":"Katılım Emeklilik","sector":"Sigorta & BES","campaign":"Erken BES — %100 Faizsiz +%20 Devlet Katkısı","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/desk_home_r1_05_masthead_982x250.png","imgSrc":"gorseller/057_yeniakit.com.tr_desk_home_r1_05_masthead_982x250.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Pageskin (Sayfa Giydirme)","platform":"Desktop – Anasayfa","dimensions":"300x600","brand":"Türk Hava Yolları (THY)","sector":"Turizm & Havacılık","campaign":"TK Asistan — Seyahatin Her Adımında Yanında","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/desk_home_r1_08_pageskin_sayfa_giydirme_300x600.png","imgSrc":"gorseller/058_yeniakit.com.tr_desk_home_r1_08_pageskin_sayfa_giydirme_300x600.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Kule Banner","platform":"Desktop – Haber Detay","dimensions":"160x600","brand":"Türk Hava Yolları (THY)","sector":"Turizm & Havacılık","campaign":"TK Asistan — Seyahatin Her Adımında Yanında","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/desk_haber_1_01_kule_banner_160x600.png","imgSrc":"gorseller/059_yeniakit.com.tr_desk_haber_1_01_kule_banner_160x600.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Masthead","platform":"Desktop – Haber Detay","dimensions":"982x250","brand":"Vakıf Katılım","sector":"Bankacılık & Finans","campaign":"Emeklilere 40.000 TL'ye Varan Promosyon","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/desk_haber_1_03_masthead_982x250.png","imgSrc":"gorseller/060_yeniakit.com.tr_desk_haber_1_03_masthead_982x250.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Masthead","platform":"Desktop – Haber Detay","dimensions":"982x250","brand":"İstanbul Alışveriş Merkezi (İFM)","sector":"Gayrimenkul & AVM","campaign":"Işıl Işıl İstanbul Kış Festivali (11 Aralık – 10 Ocak)","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/desk_haber_1_08_masthead_982x250.png","imgSrc":"gorseller/061_yeniakit.com.tr_desk_haber_1_08_masthead_982x250.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Kule Banner","platform":"Desktop – Haber Detay","dimensions":"160x600","brand":"AJet","sector":"Turizm & Havacılık","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/desk_haber_2_01_kule_banner_160x600.png","imgSrc":"gorseller/062_yeniakit.com.tr_desk_haber_2_01_kule_banner_160x600.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Kare Banner (MPU)","platform":"Desktop – Haber Detay","dimensions":"300x250","brand":"AJet","sector":"Turizm & Havacılık","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/desk_haber_2_05_kare_banner_mpu_300x250.png","imgSrc":"gorseller/063_yeniakit.com.tr_desk_haber_2_05_kare_banner_mpu_300x250.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Pageskin (Sayfa Giydirme)","platform":"Desktop – Haber Detay","dimensions":"300x600","brand":"AJet","sector":"Turizm & Havacılık","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/desk_haber_2_08_pageskin_sayfa_giydirme_300x600.png","imgSrc":"gorseller/064_yeniakit.com.tr_desk_haber_2_08_pageskin_sayfa_giydirme_300x600.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Kule Banner","platform":"Desktop – Video","dimensions":"160x600","brand":"Türk Hava Yolları (THY)","sector":"Turizm & Havacılık","campaign":"TK Asistan — Seyahatin Her Adımında Yanında","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/desk_video_1_01_kule_banner_160x600.png","imgSrc":"gorseller/065_yeniakit.com.tr_desk_video_1_01_kule_banner_160x600.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Masthead","platform":"Desktop – Video","dimensions":"982x250","brand":"Vakıf Katılım","sector":"Bankacılık & Finans","campaign":"Emeklilere 40.000 TL'ye Varan Promosyon","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/desk_video_1_03_masthead_982x250.png","imgSrc":"gorseller/066_yeniakit.com.tr_desk_video_1_03_masthead_982x250.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Masthead","platform":"Desktop – Video","dimensions":"982x250","brand":"Kuveyt Türk","sector":"Bankacılık & Finans","campaign":"Bana Göre Bankacılık — KOBİ'lere Özel Çözümler","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/desk_video_1_06_masthead_982x250.png","imgSrc":"gorseller/067_yeniakit.com.tr_desk_video_1_06_masthead_982x250.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Masthead","platform":"Desktop – Video","dimensions":"982x250","brand":"İstanbul Alışveriş Merkezi (İFM)","sector":"Gayrimenkul & AVM","campaign":"Işıl Işıl İstanbul Kış Festivali (11 Aralık – 10 Ocak)","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/desk_video_1_07_masthead_982x250.png","imgSrc":"gorseller/068_yeniakit.com.tr_desk_video_1_07_masthead_982x250.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Pageskin (Sayfa Giydirme)","platform":"Desktop – Video","dimensions":"300x600","brand":"Türk Hava Yolları (THY)","sector":"Turizm & Havacılık","campaign":"TK Asistan — Seyahatin Her Adımında Yanında","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/desk_video_1_08_pageskin_sayfa_giydirme_300x600.png","imgSrc":"gorseller/069_yeniakit.com.tr_desk_video_1_08_pageskin_sayfa_giydirme_300x600.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Pageskin (Sayfa Giydirme)","platform":"Desktop – Video","dimensions":"300x600","brand":"AJet","sector":"Turizm & Havacılık","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/desk_video_1_09_pageskin_sayfa_giydirme_300x600.png","imgSrc":"gorseller/070_yeniakit.com.tr_desk_video_1_09_pageskin_sayfa_giydirme_300x600.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Kare Banner (MPU)","platform":"Desktop – Video","dimensions":"300x250","brand":"AJet","sector":"Turizm & Havacılık","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/desk_video_2_05_kare_banner_mpu_300x250.png","imgSrc":"gorseller/071_yeniakit.com.tr_desk_video_2_05_kare_banner_mpu_300x250.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Kare Banner (MPU)","platform":"Desktop – Video","dimensions":"300x250","brand":"İstanbul Alışveriş Merkezi (İFM)","sector":"Gayrimenkul & AVM","campaign":"Işıl Işıl İstanbul Kış Festivali (11 Aralık – 10 Ocak)","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/desk_video_2_07_kare_banner_mpu_300x250.png","imgSrc":"gorseller/072_yeniakit.com.tr_desk_video_2_07_kare_banner_mpu_300x250.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Masthead","platform":"Mobil – Anasayfa","dimensions":"360x120","brand":"Vakıf Katılım","sector":"Bankacılık & Finans","campaign":"Emeklilere 40.000 TL'ye Varan Promosyon","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/mob_home_r1_01_masthead_360x120.png","imgSrc":"gorseller/073_yeniakit.com.tr_mob_home_r1_01_masthead_360x120.webp"},{"site":"Yeni Akit","domain":"yeniakit.com.tr","scanTime":"11:57","format":"Masthead","platform":"Mobil – Haber Detay","dimensions":"360x120","brand":"Vakıf Katılım","sector":"Bankacılık & Finans","campaign":"Emeklilere 40.000 TL'ye Varan Promosyon","creativeRelPath":"deep_reports/yeniakit.com.tr/creatives/mob_haber_1_01_masthead_360x120.png","imgSrc":"gorseller/074_yeniakit.com.tr_mob_haber_1_01_masthead_360x120.webp"},{"site":"Timeturk","domain":"timeturk.com","scanTime":"11:56","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"Emlak Konut","sector":"Gayrimenkul & AVM","campaign":"İlk Adım Ödeme Sistemi (%5 Peşinat, 120 Ay Vade, Son Gün 31 Aralık)","creativeRelPath":"deep_reports/timeturk.com/creatives/desk_home_r1_01_masthead_970x250.png","imgSrc":"gorseller/075_timeturk.com_desk_home_r1_01_masthead_970x250.webp"},{"site":"Timeturk","domain":"timeturk.com","scanTime":"11:56","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"Kuveyt Türk","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/timeturk.com/creatives/desk_home_r1_02_masthead_970x250.png","imgSrc":"gorseller/076_timeturk.com_desk_home_r1_02_masthead_970x250.webp"},{"site":"Timeturk","domain":"timeturk.com","scanTime":"11:56","format":"Kule Banner","platform":"Desktop – Anasayfa","dimensions":"300x600","brand":"Turkcell Superonline","sector":"Telekomünikasyon","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/timeturk.com/creatives/desk_home_r1_03_kule_banner_300x600.png","imgSrc":"gorseller/077_timeturk.com_desk_home_r1_03_kule_banner_300x600.webp"},{"site":"Timeturk","domain":"timeturk.com","scanTime":"11:56","format":"Kare Banner (MPU)","platform":"Desktop – Anasayfa","dimensions":"300x280","brand":"İstanbul Alışveriş Merkezi (İFM)","sector":"Gayrimenkul & AVM","campaign":"Işıl Işıl İstanbul Kış Festivali (11 Aralık – 10 Ocak)","creativeRelPath":"deep_reports/timeturk.com/creatives/desk_home_r1_04_kare_banner_mpu_300x280.png","imgSrc":"gorseller/078_timeturk.com_desk_home_r1_04_kare_banner_mpu_300x280.webp"},{"site":"Timeturk","domain":"timeturk.com","scanTime":"11:56","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"İstanbul Alışveriş Merkezi (İFM)","sector":"Gayrimenkul & AVM","campaign":"Işıl Işıl İstanbul Kış Festivali (11 Aralık – 10 Ocak)","creativeRelPath":"deep_reports/timeturk.com/creatives/desk_home_r1_05_masthead_970x250.png","imgSrc":"gorseller/079_timeturk.com_desk_home_r1_05_masthead_970x250.webp"},{"site":"Timeturk","domain":"timeturk.com","scanTime":"11:56","format":"Kule Banner","platform":"Desktop – Anasayfa","dimensions":"300x600","brand":"Turkcell Superonline","sector":"Telekomünikasyon","campaign":"Superonline Fiber — İlk 2 Ay Ücretsiz (950 TL/Ay)","creativeRelPath":"deep_reports/timeturk.com/creatives/desk_home_r2_03_kule_banner_300x600.png","imgSrc":"gorseller/080_timeturk.com_desk_home_r2_03_kule_banner_300x600.webp"},{"site":"Timeturk","domain":"timeturk.com","scanTime":"11:56","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"1440x250","brand":"Kuveyt Türk","sector":"Bankacılık & Finans","campaign":"Bana Göre Bankacılık — KOBİ'lere Özel Çözümler","creativeRelPath":"deep_reports/timeturk.com/creatives/desk_home_r3_06_masthead_1440x250.png","imgSrc":"gorseller/081_timeturk.com_desk_home_r3_06_masthead_1440x250.webp"},{"site":"Timeturk","domain":"timeturk.com","scanTime":"11:56","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"320x120","brand":"Emlak Konut","sector":"Gayrimenkul & AVM","campaign":"İlk Adım Ödeme Sistemi (%5 Peşinat, 120 Ay Vade, Son Gün 31 Aralık)","creativeRelPath":"deep_reports/timeturk.com/creatives/mob_home_r1_01_mobil_banner_320x120.png","imgSrc":"gorseller/082_timeturk.com_mob_home_r1_01_mobil_banner_320x120.webp"},{"site":"Timeturk","domain":"timeturk.com","scanTime":"11:56","format":"Masthead","platform":"Mobil – Anasayfa","dimensions":"320x120","brand":"Kuveyt Türk","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/timeturk.com/creatives/mob_home_r1_02_masthead_320x120.png","imgSrc":"gorseller/083_timeturk.com_mob_home_r1_02_masthead_320x120.webp"},{"site":"Timeturk","domain":"timeturk.com","scanTime":"11:56","format":"Kare Banner (MPU)","platform":"Mobil – Anasayfa","dimensions":"300x280","brand":"İstanbul Alışveriş Merkezi (İFM)","sector":"Gayrimenkul & AVM","campaign":"Işıl Işıl İstanbul Kış Festivali (11 Aralık – 10 Ocak)","creativeRelPath":"deep_reports/timeturk.com/creatives/mob_home_r1_03_kare_banner_mpu_300x280.png","imgSrc":"gorseller/084_timeturk.com_mob_home_r1_03_kare_banner_mpu_300x280.webp"},{"site":"Timeturk","domain":"timeturk.com","scanTime":"11:56","format":"Kare Banner (MPU)","platform":"Mobil – Anasayfa","dimensions":"300x280","brand":"Turkcell Superonline","sector":"Telekomünikasyon","campaign":"Superonline Fiber — İlk 2 Ay Ücretsiz (950 TL/Ay)","creativeRelPath":"deep_reports/timeturk.com/creatives/mob_home_r1_05_kare_banner_mpu_300x280.png","imgSrc":"gorseller/085_timeturk.com_mob_home_r1_05_kare_banner_mpu_300x280.webp"},{"site":"Timeturk","domain":"timeturk.com","scanTime":"11:56","format":"Sticky Banner","platform":"Mobil – Anasayfa","dimensions":"320x107","brand":"Kuveyt Türk","sector":"Bankacılık & Finans","campaign":"Bana Göre Bankacılık — KOBİ'lere Özel Çözümler","creativeRelPath":"deep_reports/timeturk.com/creatives/mob_home_r2_02_sticky_banner_320x107.png","imgSrc":"gorseller/086_timeturk.com_mob_home_r2_02_sticky_banner_320x107.webp"},{"site":"Timeturk","domain":"timeturk.com","scanTime":"11:56","format":"Kare Banner (MPU)","platform":"Mobil – Anasayfa","dimensions":"300x280","brand":"Turkcell Superonline","sector":"Telekomünikasyon","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/timeturk.com/creatives/mob_home_r2_07_kare_banner_mpu_300x280.png","imgSrc":"gorseller/087_timeturk.com_mob_home_r2_07_kare_banner_mpu_300x280.webp"},{"site":"İnternethaber","domain":"internethaber.com","scanTime":"11:57","format":"Banner (800x600)","platform":"Desktop – Anasayfa","dimensions":"800x600","brand":"Terakki Vakfı Okulları","sector":"Eğitim","campaign":"Öğrenci Kabul Sınavı — Tek Terakki İki Yerleşke","creativeRelPath":"deep_reports/internethaber.com/creatives/desk_home_r1_04_banner_800x600_800x600.png","imgSrc":"gorseller/088_internethaber.com_desk_home_r1_04_banner_800x600_800x600.webp"},{"site":"İnternethaber","domain":"internethaber.com","scanTime":"11:57","format":"Masthead","platform":"Desktop – Haber Detay","dimensions":"970x250","brand":"Terakki Vakfı Okulları","sector":"Eğitim","campaign":"Öğrenci Kabul Sınavı — Tek Terakki İki Yerleşke","creativeRelPath":"deep_reports/internethaber.com/creatives/desk_haber_1_01_masthead_970x250.png","imgSrc":"gorseller/089_internethaber.com_desk_haber_1_01_masthead_970x250.webp"},{"site":"İnternethaber","domain":"internethaber.com","scanTime":"11:57","format":"Banner (800x600)","platform":"Desktop – Haber Detay","dimensions":"800x600","brand":"Terakki Vakfı Okulları","sector":"Eğitim","campaign":"Öğrenci Kabul Sınavı — Tek Terakki İki Yerleşke","creativeRelPath":"deep_reports/internethaber.com/creatives/desk_haber_1_03_banner_800x600_800x600.png","imgSrc":"gorseller/090_internethaber.com_desk_haber_1_03_banner_800x600_800x600.webp"},{"site":"İnternethaber","domain":"internethaber.com","scanTime":"11:57","format":"Video Pre-roll","platform":"Desktop – Haber Detay","dimensions":"650x366","brand":"Terakki Vakfı Okulları","sector":"Eğitim","campaign":"Öğrenci Kabul Sınavı — Tek Terakki İki Yerleşke","creativeRelPath":"deep_reports/internethaber.com/creatives/desk_haber_2_preroll.png","imgSrc":"gorseller/091_internethaber.com_desk_haber_2_preroll.webp"},{"site":"İnternethaber","domain":"internethaber.com","scanTime":"11:57","format":"Sticky Banner","platform":"Mobil – Anasayfa","dimensions":"390x100","brand":"Emlak Katılım (Katılımevim & Birevim)","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/internethaber.com/creatives/mob_home_r1_04_sticky_banner_390x100.png","imgSrc":"gorseller/092_internethaber.com_mob_home_r1_04_sticky_banner_390x100.webp"},{"site":"İnternethaber","domain":"internethaber.com","scanTime":"11:57","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Emlak Katılım (Katılımevim & Birevim)","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/internethaber.com/creatives/mob_home_r2_02_mobil_banner_320x100.png","imgSrc":"gorseller/093_internethaber.com_mob_home_r2_02_mobil_banner_320x100.webp"},{"site":"İnternethaber","domain":"internethaber.com","scanTime":"11:57","format":"Kare Banner (MPU)","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"3.000.000 TL'lik Araba Ayda 30.000 TL Peşinatsız","creativeRelPath":"deep_reports/internethaber.com/creatives/mob_home_r2_03_kare_banner_mpu_320x100.png","imgSrc":"gorseller/094_internethaber.com_mob_home_r2_03_kare_banner_mpu_320x100.webp"},{"site":"İnternethaber","domain":"internethaber.com","scanTime":"11:57","format":"Kare Banner (MPU)","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Doğru Plan ile 7. Ayda Teslim","creativeRelPath":"deep_reports/internethaber.com/creatives/mob_home_r2_04_kare_banner_mpu_320x100.png","imgSrc":"gorseller/095_internethaber.com_mob_home_r2_04_kare_banner_mpu_320x100.webp"},{"site":"İnternethaber","domain":"internethaber.com","scanTime":"11:57","format":"Masthead","platform":"Mobil – Anasayfa","dimensions":"370x100","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Doğru Plan ile 7. Ayda Teslim","creativeRelPath":"deep_reports/internethaber.com/creatives/mob_home_r2_07_masthead_370x100.png","imgSrc":"gorseller/096_internethaber.com_mob_home_r2_07_masthead_370x100.webp"},{"site":"İnternethaber","domain":"internethaber.com","scanTime":"11:57","format":"Sticky Banner","platform":"Mobil – Haber Detay","dimensions":"390x100","brand":"Emlak Katılım (Katılımevim & Birevim)","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/internethaber.com/creatives/mob_haber_1_02_sticky_banner_390x100.png","imgSrc":"gorseller/097_internethaber.com_mob_haber_1_02_sticky_banner_390x100.webp"},{"site":"CNN Türk","domain":"cnnturk.com","scanTime":"12:04","format":"Leaderboard / Yatay Banner","platform":"Desktop – Anasayfa","dimensions":"728x90","brand":"Etstur","sector":"Turizm & Havacılık","campaign":"Bu Yaz da ETS'desin — %45'e Varan Erken Rezervasyon","creativeRelPath":"deep_reports/cnnturk.com/creatives/desk_home_r3_01_leaderboard_yatay_banner_728x90.png","imgSrc":"gorseller/098_cnnturk.com_desk_home_r3_01_leaderboard_yatay_banner_728x90.webp"},{"site":"CNN Türk","domain":"cnnturk.com","scanTime":"12:04","format":"Kare Banner (MPU)","platform":"Desktop – Video","dimensions":"300x250","brand":"Etstur","sector":"Turizm & Havacılık","campaign":"Bu Yaz da ETS'desin — %45'e Varan Erken Rezervasyon","creativeRelPath":"deep_reports/cnnturk.com/creatives/desk_video_2_04_kare_banner_mpu_300x250.png","imgSrc":"gorseller/099_cnnturk.com_desk_video_2_04_kare_banner_mpu_300x250.webp"},{"site":"NTV","domain":"ntv.com.tr","scanTime":"12:03","format":"Banner (1440x90)","platform":"Desktop – Anasayfa","dimensions":"1440x90","brand":"Etstur","sector":"Turizm & Havacılık","campaign":"Bu Yaz da ETS'desin — %45'e Varan Erken Rezervasyon","creativeRelPath":"deep_reports/ntv.com.tr/creatives/desk_home_r1_01_banner_1440x90_1440x90.png","imgSrc":"gorseller/100_ntv.com.tr_desk_home_r1_01_banner_1440x90_1440x90.webp"},{"site":"NTV","domain":"ntv.com.tr","scanTime":"12:03","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"Petlas","sector":"Otomotiv & Akaryakıt","campaign":"Sen Güçlü Dur Diye Biz Durmadan Çalışıyoruz","creativeRelPath":"deep_reports/ntv.com.tr/creatives/desk_home_r1_03_masthead_970x250.png","imgSrc":"gorseller/101_ntv.com.tr_desk_home_r1_03_masthead_970x250.webp"},{"site":"NTV","domain":"ntv.com.tr","scanTime":"12:03","format":"Kare Banner (MPU)","platform":"Desktop – Anasayfa","dimensions":"300x250","brand":"Audi","sector":"Otomotiv & Akaryakıt","campaign":"Değişimin Kapısını Aç — Yeni Audi A3","creativeRelPath":"deep_reports/ntv.com.tr/creatives/desk_home_r1_05_kare_banner_mpu_300x250.png","imgSrc":"gorseller/102_ntv.com.tr_desk_home_r1_05_kare_banner_mpu_300x250.webp"},{"site":"NTV","domain":"ntv.com.tr","scanTime":"12:03","format":"Kare Banner (MPU)","platform":"Desktop – Anasayfa","dimensions":"300x250","brand":"Petlas","sector":"Otomotiv & Akaryakıt","campaign":"Sen Güçlü Dur Diye Biz Durmadan Çalışıyoruz","creativeRelPath":"deep_reports/ntv.com.tr/creatives/desk_home_r2_03_kare_banner_mpu_300x250.png","imgSrc":"gorseller/103_ntv.com.tr_desk_home_r2_03_kare_banner_mpu_300x250.webp"},{"site":"NTV","domain":"ntv.com.tr","scanTime":"12:03","format":"Banner (1440x90)","platform":"Desktop – Haber Detay","dimensions":"1440x90","brand":"Etstur","sector":"Turizm & Havacılık","campaign":"Bu Yaz da ETS'desin — %45'e Varan Erken Rezervasyon","creativeRelPath":"deep_reports/ntv.com.tr/creatives/desk_haber_1_01_banner_1440x90_1440x90.png","imgSrc":"gorseller/104_ntv.com.tr_desk_haber_1_01_banner_1440x90_1440x90.webp"},{"site":"NTV","domain":"ntv.com.tr","scanTime":"12:03","format":"Pageskin (Sayfa Giydirme)","platform":"Desktop – Haber Detay","dimensions":"160x600","brand":"Audi","sector":"Otomotiv & Akaryakıt","campaign":"Değişimin Kapısını Aç — Yeni Audi A3","creativeRelPath":"deep_reports/ntv.com.tr/creatives/desk_haber_1_02_pageskin_sayfa_giydirme_160x600.png","imgSrc":"gorseller/105_ntv.com.tr_desk_haber_1_02_pageskin_sayfa_giydirme_160x600.webp"},{"site":"NTV","domain":"ntv.com.tr","scanTime":"12:03","format":"Kare Banner (MPU)","platform":"Desktop – Haber Detay","dimensions":"300x250","brand":"Audi","sector":"Otomotiv & Akaryakıt","campaign":"Değişimin Kapısını Aç — Yeni Audi A3","creativeRelPath":"deep_reports/ntv.com.tr/creatives/desk_haber_1_06_kare_banner_mpu_300x250.png","imgSrc":"gorseller/106_ntv.com.tr_desk_haber_1_06_kare_banner_mpu_300x250.webp"},{"site":"NTV","domain":"ntv.com.tr","scanTime":"12:03","format":"Masthead","platform":"Desktop – Haber Detay","dimensions":"970x250","brand":"Fuzul Ev","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/ntv.com.tr/creatives/desk_haber_2_04_masthead_970x250.png","imgSrc":"gorseller/107_ntv.com.tr_desk_haber_2_04_masthead_970x250.webp"},{"site":"NTV","domain":"ntv.com.tr","scanTime":"12:03","format":"Kare Banner (MPU)","platform":"Desktop – Video","dimensions":"300x250","brand":"Fuzul Ev","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/ntv.com.tr/creatives/desk_video_list_05_kare_banner_mpu_300x250.png","imgSrc":"gorseller/108_ntv.com.tr_desk_video_list_05_kare_banner_mpu_300x250.webp"},{"site":"NTV","domain":"ntv.com.tr","scanTime":"12:03","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"390x50","brand":"Etstur","sector":"Turizm & Havacılık","campaign":"Bu Yaz da ETS'desin — %45'e Varan Erken Rezervasyon","creativeRelPath":"deep_reports/ntv.com.tr/creatives/mob_home_r1_01_mobil_banner_390x50.png","imgSrc":"gorseller/109_ntv.com.tr_mob_home_r1_01_mobil_banner_390x50.webp"},{"site":"NTV","domain":"ntv.com.tr","scanTime":"12:03","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"300x100","brand":"Petlas","sector":"Otomotiv & Akaryakıt","campaign":"Sen Güçlü Dur Diye Biz Durmadan Çalışıyoruz","creativeRelPath":"deep_reports/ntv.com.tr/creatives/mob_home_r1_03_mobil_banner_300x100.png","imgSrc":"gorseller/110_ntv.com.tr_mob_home_r1_03_mobil_banner_300x100.webp"},{"site":"NTV","domain":"ntv.com.tr","scanTime":"12:03","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Audi","sector":"Otomotiv & Akaryakıt","campaign":"Değişimin Kapısını Aç — Yeni Audi A3","creativeRelPath":"deep_reports/ntv.com.tr/creatives/mob_home_r2_02_mobil_banner_320x100.png","imgSrc":"gorseller/111_ntv.com.tr_mob_home_r2_02_mobil_banner_320x100.webp"},{"site":"NTV","domain":"ntv.com.tr","scanTime":"12:03","format":"Masthead","platform":"Mobil – Anasayfa","dimensions":"358x250","brand":"Audi","sector":"Otomotiv & Akaryakıt","campaign":"Değişimin Kapısını Aç — Yeni Audi A3","creativeRelPath":"deep_reports/ntv.com.tr/creatives/mob_home_r2_06_masthead_358x250.png","imgSrc":"gorseller/112_ntv.com.tr_mob_home_r2_06_masthead_358x250.webp"},{"site":"NTV","domain":"ntv.com.tr","scanTime":"12:03","format":"Masthead","platform":"Mobil – Haber Detay","dimensions":"358x250","brand":"Garanti BBVA","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/ntv.com.tr/creatives/mob_haber_1_06_masthead_358x250.png","imgSrc":"gorseller/113_ntv.com.tr_mob_haber_1_06_masthead_358x250.webp"},{"site":"Habertürk","domain":"haberturk.com","scanTime":"12:04","format":"Leaderboard / Yatay Banner","platform":"Desktop – Anasayfa","dimensions":"970x78","brand":"Türkiye İş Bankası","sector":"Bankacılık & Finans","campaign":"Maximum Kart MaxiPuan Fırsatı","creativeRelPath":"deep_reports/haberturk.com/creatives/desk_home_r1_14_leaderboard_yatay_banner_970x78.png","imgSrc":"gorseller/114_haberturk.com_desk_home_r1_14_leaderboard_yatay_banner_970x78.webp"},{"site":"Habertürk","domain":"haberturk.com","scanTime":"12:04","format":"Leaderboard / Yatay Banner","platform":"Desktop – Anasayfa","dimensions":"970x78","brand":"Halkbank","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/haberturk.com/creatives/desk_home_r1_15_leaderboard_yatay_banner_970x78.png","imgSrc":"gorseller/115_haberturk.com_desk_home_r1_15_leaderboard_yatay_banner_970x78.webp"},{"site":"Habertürk","domain":"haberturk.com","scanTime":"12:04","format":"Video Pre-roll","platform":"Desktop – Video","dimensions":"642x361","brand":"Halkbank","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/haberturk.com/creatives/desk_video_2_preroll.png","imgSrc":"gorseller/116_haberturk.com_desk_video_2_preroll.webp"},{"site":"Habertürk","domain":"haberturk.com","scanTime":"12:04","format":"Masthead","platform":"Desktop – Video","dimensions":"970x250","brand":"Türkiye İş Bankası","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/haberturk.com/creatives/desk_video_2_01_masthead_970x250.png","imgSrc":"gorseller/117_haberturk.com_desk_video_2_01_masthead_970x250.webp"},{"site":"Habertürk","domain":"haberturk.com","scanTime":"12:04","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Doğru Plan ile 7. Ayda Teslim","creativeRelPath":"deep_reports/haberturk.com/creatives/mob_home_r1_01_mobil_banner_320x100.png","imgSrc":"gorseller/118_haberturk.com_mob_home_r1_01_mobil_banner_320x100.webp"},{"site":"Habertürk","domain":"haberturk.com","scanTime":"12:04","format":"Sticky Banner","platform":"Mobil – Anasayfa","dimensions":"390x100","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"3.000.000 TL'lik Araba Ayda 30.000 TL Peşinatsız","creativeRelPath":"deep_reports/haberturk.com/creatives/mob_home_r1_02_sticky_banner_390x100.png","imgSrc":"gorseller/119_haberturk.com_mob_home_r1_02_sticky_banner_390x100.webp"},{"site":"Habertürk","domain":"haberturk.com","scanTime":"12:04","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"350x73","brand":"Etstur","sector":"Turizm & Havacılık","campaign":"Bu Yaz da ETS'desin — %45'e Varan Erken Rezervasyon","creativeRelPath":"deep_reports/haberturk.com/creatives/mob_home_r1_14_mobil_banner_350x73.png","imgSrc":"gorseller/120_haberturk.com_mob_home_r1_14_mobil_banner_350x73.webp"},{"site":"Habertürk","domain":"haberturk.com","scanTime":"12:04","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"350x73","brand":"Halkbank","sector":"Bankacılık & Finans","campaign":"Halkın Akademisi — Herkese Açık & Ücretsiz","creativeRelPath":"deep_reports/haberturk.com/creatives/mob_home_r1_15_mobil_banner_350x73.png","imgSrc":"gorseller/121_haberturk.com_mob_home_r1_15_mobil_banner_350x73.webp"},{"site":"Habertürk","domain":"haberturk.com","scanTime":"12:04","format":"Mobil Banner","platform":"Mobil – Haber Detay","dimensions":"320x100","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Doğru Plan ile 7. Ayda Teslim","creativeRelPath":"deep_reports/haberturk.com/creatives/mob_haber_1_01_mobil_banner_320x100.png","imgSrc":"gorseller/122_haberturk.com_mob_haber_1_01_mobil_banner_320x100.webp"},{"site":"Habertürk","domain":"haberturk.com","scanTime":"12:04","format":"Masthead","platform":"Mobil – Haber Detay","dimensions":"350x140","brand":"Turkcell Superonline","sector":"Telekomünikasyon","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/haberturk.com/creatives/mob_haber_1_03_masthead_350x140.png","imgSrc":"gorseller/123_haberturk.com_mob_haber_1_03_masthead_350x140.webp"},{"site":"Haber Global","domain":"haberglobal.com","scanTime":"12:02","format":"Kare Banner (MPU)","platform":"Desktop – Anasayfa","dimensions":"300x250","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Doğru Plan ile 7. Ayda Teslim","creativeRelPath":"deep_reports/haberglobal.com/creatives/desk_home_r1_01_kare_banner_mpu_300x250.png","imgSrc":"gorseller/124_haberglobal.com_desk_home_r1_01_kare_banner_mpu_300x250.webp"},{"site":"Haber Global","domain":"haberglobal.com","scanTime":"12:02","format":"Kare Banner (MPU)","platform":"Desktop – Anasayfa","dimensions":"300x250","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Evine / Aracına Giden Plan Hazır — 7. Ayda Teslim","creativeRelPath":"deep_reports/haberglobal.com/creatives/desk_home_r1_02_kare_banner_mpu_300x250.png","imgSrc":"gorseller/125_haberglobal.com_desk_home_r1_02_kare_banner_mpu_300x250.webp"},{"site":"Haber Global","domain":"haberglobal.com","scanTime":"12:02","format":"Kare Banner (MPU)","platform":"Desktop – Anasayfa","dimensions":"300x250","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"3.000.000 TL'lik Araba Ayda 30.000 TL Peşinatsız","creativeRelPath":"deep_reports/haberglobal.com/creatives/desk_home_r2_02_kare_banner_mpu_300x250.png","imgSrc":"gorseller/126_haberglobal.com_desk_home_r2_02_kare_banner_mpu_300x250.webp"},{"site":"Haber Global","domain":"haberglobal.com","scanTime":"12:02","format":"Masthead","platform":"Desktop – Haber Detay","dimensions":"1010x250","brand":"Yapı Kredi","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/haberglobal.com/creatives/desk_haber_2_01_masthead_1010x250.png","imgSrc":"gorseller/127_haberglobal.com_desk_haber_2_01_masthead_1010x250.webp"},{"site":"Yeni Birlik","domain":"gazetebirlik.com","scanTime":"12:04","format":"Kare Banner (MPU)","platform":"Desktop – Anasayfa","dimensions":"300x250","brand":"Turkcell Superonline","sector":"Telekomünikasyon","campaign":"Superonline Fiber — İlk 2 Ay Ücretsiz (950 TL/Ay)","creativeRelPath":"deep_reports/gazetebirlik.com/creatives/desk_home_r2_02_kare_banner_mpu_300x250.png","imgSrc":"gorseller/128_gazetebirlik.com_desk_home_r2_02_kare_banner_mpu_300x250.webp"},{"site":"Yeni Birlik","domain":"gazetebirlik.com","scanTime":"12:04","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"BİM","sector":"E-Ticaret & Perakende","campaign":"27 Aralık Aktüel Ürünler — Kalbimde Benim","creativeRelPath":"deep_reports/gazetebirlik.com/creatives/desk_home_r2_05_masthead_970x250.png","imgSrc":"gorseller/129_gazetebirlik.com_desk_home_r2_05_masthead_970x250.webp"},{"site":"Yeni Birlik","domain":"gazetebirlik.com","scanTime":"12:04","format":"Masthead","platform":"Desktop – Video","dimensions":"1174x250","brand":"BİM","sector":"E-Ticaret & Perakende","campaign":"27 Aralık Aktüel Ürünler — Kalbimde Benim","creativeRelPath":"deep_reports/gazetebirlik.com/creatives/desk_video_1_01_masthead_1174x250.png","imgSrc":"gorseller/130_gazetebirlik.com_desk_video_1_01_masthead_1174x250.webp"},{"site":"Yeni Birlik","domain":"gazetebirlik.com","scanTime":"12:04","format":"Kare Banner (MPU)","platform":"Desktop – Video","dimensions":"371x250","brand":"Turkcell Superonline","sector":"Telekomünikasyon","campaign":"Superonline Fiber — İlk 2 Ay Ücretsiz (950 TL/Ay)","creativeRelPath":"deep_reports/gazetebirlik.com/creatives/desk_video_2_02_kare_banner_mpu_371x250.png","imgSrc":"gorseller/131_gazetebirlik.com_desk_video_2_02_kare_banner_mpu_371x250.webp"},{"site":"Yeni Birlik","domain":"gazetebirlik.com","scanTime":"12:04","format":"Masthead","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"BİM","sector":"E-Ticaret & Perakende","campaign":"27 Aralık Aktüel Ürünler — Kalbimde Benim","creativeRelPath":"deep_reports/gazetebirlik.com/creatives/mob_home_r2_02_masthead_320x100.png","imgSrc":"gorseller/132_gazetebirlik.com_mob_home_r2_02_masthead_320x100.webp"},{"site":"Milat","domain":"milatgazetesi.com","scanTime":"12:04","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"VakıfBank","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/milatgazetesi.com/creatives/desk_home_r1_01_masthead_970x250.png","imgSrc":"gorseller/133_milatgazetesi.com_desk_home_r1_01_masthead_970x250.webp"},{"site":"Milat","domain":"milatgazetesi.com","scanTime":"12:04","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"Turkcell Superonline","sector":"Telekomünikasyon","campaign":"Superonline Fiber — İlk 2 Ay Ücretsiz (950 TL/Ay)","creativeRelPath":"deep_reports/milatgazetesi.com/creatives/desk_home_r1_03_masthead_970x250.png","imgSrc":"gorseller/134_milatgazetesi.com_desk_home_r1_03_masthead_970x250.webp"},{"site":"Milat","domain":"milatgazetesi.com","scanTime":"12:04","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"1295x250","brand":"BİM","sector":"E-Ticaret & Perakende","campaign":"27 Aralık Aktüel Ürünler — Kalbimde Benim","creativeRelPath":"deep_reports/milatgazetesi.com/creatives/desk_home_r2_01_masthead_1295x250.png","imgSrc":"gorseller/135_milatgazetesi.com_desk_home_r2_01_masthead_1295x250.webp"},{"site":"Milat","domain":"milatgazetesi.com","scanTime":"12:04","format":"Masthead","platform":"Desktop – Video","dimensions":"1295x250","brand":"BİM","sector":"E-Ticaret & Perakende","campaign":"27 Aralık Aktüel Ürünler — Kalbimde Benim","creativeRelPath":"deep_reports/milatgazetesi.com/creatives/desk_video_list_01_masthead_1295x250.png","imgSrc":"gorseller/136_milatgazetesi.com_desk_video_list_01_masthead_1295x250.webp"},{"site":"Milat","domain":"milatgazetesi.com","scanTime":"12:04","format":"Masthead","platform":"Desktop – Video","dimensions":"970x250","brand":"VakıfBank","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/milatgazetesi.com/creatives/desk_video_list_02_masthead_970x250.png","imgSrc":"gorseller/137_milatgazetesi.com_desk_video_list_02_masthead_970x250.webp"},{"site":"Milat","domain":"milatgazetesi.com","scanTime":"12:04","format":"Masthead","platform":"Desktop – Video","dimensions":"970x250","brand":"Turkcell Superonline","sector":"Telekomünikasyon","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/milatgazetesi.com/creatives/desk_video_list_03_masthead_970x250.png","imgSrc":"gorseller/138_milatgazetesi.com_desk_video_list_03_masthead_970x250.webp"},{"site":"Milat","domain":"milatgazetesi.com","scanTime":"12:04","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Emlak Konut","sector":"Gayrimenkul & AVM","campaign":"İlk Adım Ödeme Sistemi (%5 Peşinat, 120 Ay Vade, Son Gün 31 Aralık)","creativeRelPath":"deep_reports/milatgazetesi.com/creatives/mob_home_r1_03_mobil_banner_320x100.png","imgSrc":"gorseller/139_milatgazetesi.com_mob_home_r1_03_mobil_banner_320x100.webp"},{"site":"Milat","domain":"milatgazetesi.com","scanTime":"12:04","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Turkcell Superonline","sector":"Telekomünikasyon","campaign":"Superonline Fiber — İlk 2 Ay Ücretsiz (950 TL/Ay)","creativeRelPath":"deep_reports/milatgazetesi.com/creatives/mob_home_r1_04_mobil_banner_320x100.png","imgSrc":"gorseller/140_milatgazetesi.com_mob_home_r1_04_mobil_banner_320x100.webp"},{"site":"TRHaber","domain":"trhaber.com","scanTime":"12:06","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"Emlak Katılım (Katılımevim & Birevim)","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/trhaber.com/creatives/desk_home_r1_01_masthead_970x250.png","imgSrc":"gorseller/141_trhaber.com_desk_home_r1_01_masthead_970x250.webp"},{"site":"TRHaber","domain":"trhaber.com","scanTime":"12:06","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"Katılım Emeklilik","sector":"Sigorta & BES","campaign":"Erken BES — %100 Faizsiz +%20 Devlet Katkısı","creativeRelPath":"deep_reports/trhaber.com/creatives/desk_home_r1_02_masthead_970x250.png","imgSrc":"gorseller/142_trhaber.com_desk_home_r1_02_masthead_970x250.webp"},{"site":"TRHaber","domain":"trhaber.com","scanTime":"12:06","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"İstanbul Alışveriş Merkezi (İFM)","sector":"Gayrimenkul & AVM","campaign":"Işıl Işıl İstanbul Kış Festivali (11 Aralık – 10 Ocak)","creativeRelPath":"deep_reports/trhaber.com/creatives/desk_home_r3_01_masthead_970x250.png","imgSrc":"gorseller/143_trhaber.com_desk_home_r3_01_masthead_970x250.webp"},{"site":"TRHaber","domain":"trhaber.com","scanTime":"12:06","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Emlak Konut","sector":"Gayrimenkul & AVM","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/trhaber.com/creatives/mob_home_r1_02_mobil_banner_320x100.png","imgSrc":"gorseller/144_trhaber.com_mob_home_r1_02_mobil_banner_320x100.webp"},{"site":"TRHaber","domain":"trhaber.com","scanTime":"12:06","format":"Masthead","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Emlak Konut","sector":"Gayrimenkul & AVM","campaign":"İlk Adım Ödeme Sistemi (%5 Peşinat, 120 Ay Vade, Son Gün 31 Aralık)","creativeRelPath":"deep_reports/trhaber.com/creatives/mob_home_r1_03_masthead_320x100.png","imgSrc":"gorseller/145_trhaber.com_mob_home_r1_03_masthead_320x100.webp"},{"site":"TRHaber","domain":"trhaber.com","scanTime":"12:06","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Emlak Katılım (Katılımevim & Birevim)","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/trhaber.com/creatives/mob_home_r2_02_mobil_banner_320x100.png","imgSrc":"gorseller/146_trhaber.com_mob_home_r2_02_mobil_banner_320x100.webp"},{"site":"Haberler.com","domain":"haberler.com","scanTime":"12:13","format":"Banner (735x490)","platform":"Desktop – Anasayfa","dimensions":"735x490","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/haberler.com/creatives/desk_home_r1_03_banner_735x490_735x490.png","imgSrc":"gorseller/147_haberler.com_desk_home_r1_03_banner_735x490_735x490.webp"},{"site":"Haberler.com","domain":"haberler.com","scanTime":"12:13","format":"Kare Banner (MPU)","platform":"Desktop – Haber Detay","dimensions":"336x280","brand":"Opet","sector":"Otomotiv & Akaryakıt","campaign":"Herkesin Keyfine Göre Kahvesi Opet'te","creativeRelPath":"deep_reports/haberler.com/creatives/desk_haber_2_10_kare_banner_mpu_336x280.png","imgSrc":"gorseller/148_haberler.com_desk_haber_2_10_kare_banner_mpu_336x280.webp"},{"site":"Haberler.com","domain":"haberler.com","scanTime":"12:13","format":"Masthead","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Yapı Kredi","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/haberler.com/creatives/mob_home_r1_01_masthead_320x100.png","imgSrc":"gorseller/149_haberler.com_mob_home_r1_01_masthead_320x100.webp"},{"site":"Haberler.com","domain":"haberler.com","scanTime":"12:13","format":"Banner (390x260)","platform":"Mobil – Anasayfa","dimensions":"390x260","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/haberler.com/creatives/mob_home_r1_03_banner_390x260_390x260.png","imgSrc":"gorseller/150_haberler.com_mob_home_r1_03_banner_390x260_390x260.webp"},{"site":"Haberler.com","domain":"haberler.com","scanTime":"12:13","format":"Banner (390x280)","platform":"Mobil – Haber Detay","dimensions":"390x280","brand":"Binance","sector":"Kripto & Fintech","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/haberler.com/creatives/mob_haber_1_02_banner_390x280_390x280.png","imgSrc":"gorseller/151_haberler.com_mob_haber_1_02_banner_390x280_390x280.webp"},{"site":"TGRT Haber","domain":"tgrthaber.com","scanTime":"12:10","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"Fuzul Ev","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/tgrthaber.com/creatives/desk_home_r1_01_masthead_970x250.png","imgSrc":"gorseller/152_tgrthaber.com_desk_home_r1_01_masthead_970x250.webp"},{"site":"TGRT Haber","domain":"tgrthaber.com","scanTime":"12:10","format":"Masthead","platform":"Desktop – Haber Detay","dimensions":"970x250","brand":"Fuzul Ev","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/tgrthaber.com/creatives/desk_haber_2_01_masthead_970x250.png","imgSrc":"gorseller/153_tgrthaber.com_desk_haber_2_01_masthead_970x250.webp"},{"site":"TGRT Haber","domain":"tgrthaber.com","scanTime":"12:10","format":"Masthead","platform":"Desktop – Video","dimensions":"970x250","brand":"Fuzul Ev","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/tgrthaber.com/creatives/desk_video_list_01_masthead_970x250.png","imgSrc":"gorseller/154_tgrthaber.com_desk_video_list_01_masthead_970x250.webp"},{"site":"TGRT Haber","domain":"tgrthaber.com","scanTime":"12:10","format":"Masthead","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Fuzul Ev","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/tgrthaber.com/creatives/mob_home_r1_01_masthead_320x100.png","imgSrc":"gorseller/155_tgrthaber.com_mob_home_r1_01_masthead_320x100.webp"},{"site":"TGRT Haber","domain":"tgrthaber.com","scanTime":"12:10","format":"Kare Banner (MPU)","platform":"Mobil – Anasayfa","dimensions":"300x100","brand":"Fuzul Ev","sector":"Tasarruf Finansman","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/tgrthaber.com/creatives/mob_home_r1_03_kare_banner_mpu_300x100.png","imgSrc":"gorseller/156_tgrthaber.com_mob_home_r1_03_kare_banner_mpu_300x100.webp"},{"site":"Türkiye Gazetesi","domain":"turkiyegazetesi.com.tr","scanTime":"12:10","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"1260x250","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Excalibur G887 — Büyük Ekran Büyük Heyecan","creativeRelPath":"deep_reports/turkiyegazetesi.com.tr/creatives/desk_home_r1_03_masthead_1260x250.png","imgSrc":"gorseller/157_turkiyegazetesi.com.tr_desk_home_r1_03_masthead_1260x250.webp"},{"site":"Türkiye Gazetesi","domain":"turkiyegazetesi.com.tr","scanTime":"12:10","format":"Kare Banner (MPU)","platform":"Desktop – Anasayfa","dimensions":"300x250","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Casper PAD Z10 PRO — 14.2\" OLED, 6 Taksit","creativeRelPath":"deep_reports/turkiyegazetesi.com.tr/creatives/desk_home_r2_03_kare_banner_mpu_300x250.png","imgSrc":"gorseller/158_turkiyegazetesi.com.tr_desk_home_r2_03_kare_banner_mpu_300x250.webp"},{"site":"Türkiye Gazetesi","domain":"turkiyegazetesi.com.tr","scanTime":"12:10","format":"Kare Banner (MPU)","platform":"Desktop – Anasayfa","dimensions":"299x250","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Excalibur G887 — Büyük Ekran Büyük Heyecan","creativeRelPath":"deep_reports/turkiyegazetesi.com.tr/creatives/desk_home_r2_04_kare_banner_mpu_299x250.png","imgSrc":"gorseller/159_turkiyegazetesi.com.tr_desk_home_r2_04_kare_banner_mpu_299x250.webp"},{"site":"Türkiye Gazetesi","domain":"turkiyegazetesi.com.tr","scanTime":"12:10","format":"Kare Banner (MPU)","platform":"Desktop – Anasayfa","dimensions":"300x250","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Excalibur G915 — Güçlü. Hızlı. İnce. (20,5 mm)","creativeRelPath":"deep_reports/turkiyegazetesi.com.tr/creatives/desk_home_r3_03_kare_banner_mpu_300x250.png","imgSrc":"gorseller/160_turkiyegazetesi.com.tr_desk_home_r3_03_kare_banner_mpu_300x250.webp"},{"site":"Türkiye Gazetesi","domain":"turkiyegazetesi.com.tr","scanTime":"12:10","format":"Kare Banner (MPU)","platform":"Desktop – Anasayfa","dimensions":"299x250","brand":"Katılım Emeklilik","sector":"Sigorta & BES","campaign":"Erken BES — %100 Faizsiz +%20 Devlet Katkısı","creativeRelPath":"deep_reports/turkiyegazetesi.com.tr/creatives/desk_home_r3_04_kare_banner_mpu_299x250.png","imgSrc":"gorseller/161_turkiyegazetesi.com.tr_desk_home_r3_04_kare_banner_mpu_299x250.webp"},{"site":"Türkiye Gazetesi","domain":"turkiyegazetesi.com.tr","scanTime":"12:10","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Nirvana S100 — Intel Core Ultra Yapay Zeka","creativeRelPath":"deep_reports/turkiyegazetesi.com.tr/creatives/desk_home_r3_07_masthead_970x250.png","imgSrc":"gorseller/162_turkiyegazetesi.com.tr_desk_home_r3_07_masthead_970x250.webp"},{"site":"Türkiye Gazetesi","domain":"turkiyegazetesi.com.tr","scanTime":"12:10","format":"Masthead","platform":"Desktop – Haber Detay","dimensions":"970x250","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Nirvana S100 — Intel Core Ultra Yapay Zeka","creativeRelPath":"deep_reports/turkiyegazetesi.com.tr/creatives/desk_haber_2_01_masthead_970x250.png","imgSrc":"gorseller/163_turkiyegazetesi.com.tr_desk_haber_2_01_masthead_970x250.webp"},{"site":"Türkiye Gazetesi","domain":"turkiyegazetesi.com.tr","scanTime":"12:10","format":"Kare Banner (MPU)","platform":"Desktop – Haber Detay","dimensions":"367x250","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/turkiyegazetesi.com.tr/creatives/desk_haber_2_02_kare_banner_mpu_367x250.png","imgSrc":"gorseller/164_turkiyegazetesi.com.tr_desk_haber_2_02_kare_banner_mpu_367x250.webp"},{"site":"Türkiye Gazetesi","domain":"turkiyegazetesi.com.tr","scanTime":"12:10","format":"Kare Banner (MPU)","platform":"Desktop – Haber Detay","dimensions":"367x250","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Casper PAD Z10 PRO — 14.2\" OLED, 6 Taksit","creativeRelPath":"deep_reports/turkiyegazetesi.com.tr/creatives/desk_haber_2_03_kare_banner_mpu_367x250.png","imgSrc":"gorseller/165_turkiyegazetesi.com.tr_desk_haber_2_03_kare_banner_mpu_367x250.webp"},{"site":"Türkiye Gazetesi","domain":"turkiyegazetesi.com.tr","scanTime":"12:10","format":"Masthead","platform":"Desktop – Haber Detay","dimensions":"970x250","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Casper PAD Z10 PRO — 14.2\" OLED, 6 Taksit","creativeRelPath":"deep_reports/turkiyegazetesi.com.tr/creatives/desk_haber_2_04_masthead_970x250.png","imgSrc":"gorseller/166_turkiyegazetesi.com.tr_desk_haber_2_04_masthead_970x250.webp"},{"site":"Türkiye Gazetesi","domain":"turkiyegazetesi.com.tr","scanTime":"12:10","format":"Kare Banner (MPU)","platform":"Desktop – Haber Detay","dimensions":"367x250","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Excalibur G915 — Güçlü. Hızlı. İnce. (20,5 mm)","creativeRelPath":"deep_reports/turkiyegazetesi.com.tr/creatives/desk_haber_2_05_kare_banner_mpu_367x250.png","imgSrc":"gorseller/167_turkiyegazetesi.com.tr_desk_haber_2_05_kare_banner_mpu_367x250.webp"},{"site":"Türkiye Gazetesi","domain":"turkiyegazetesi.com.tr","scanTime":"12:10","format":"Kare Banner (MPU)","platform":"Desktop – Video","dimensions":"299x250","brand":"Katılım Emeklilik","sector":"Sigorta & BES","campaign":"Erken BES — %100 Faizsiz +%20 Devlet Katkısı","creativeRelPath":"deep_reports/turkiyegazetesi.com.tr/creatives/desk_video_list_02_kare_banner_mpu_299x250.png","imgSrc":"gorseller/168_turkiyegazetesi.com.tr_desk_video_list_02_kare_banner_mpu_299x250.webp"},{"site":"Akşam","domain":"aksam.com.tr","scanTime":"12:14","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"Garanti BBVA","sector":"Bankacılık & Finans","campaign":"Garanti BBVA Mobil'den iPhone Kirala (Aylık 5.750 TL)","creativeRelPath":"deep_reports/aksam.com.tr/creatives/desk_home_r1_02_masthead_970x250.png","imgSrc":"gorseller/169_aksam.com.tr_desk_home_r1_02_masthead_970x250.webp"},{"site":"Akşam","domain":"aksam.com.tr","scanTime":"12:14","format":"Kule Banner","platform":"Desktop – Anasayfa","dimensions":"160x600","brand":"Garanti BBVA","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/aksam.com.tr/creatives/desk_home_r2_01_kule_banner_160x600.png","imgSrc":"gorseller/170_aksam.com.tr_desk_home_r2_01_kule_banner_160x600.webp"},{"site":"Akşam","domain":"aksam.com.tr","scanTime":"12:14","format":"Kule Banner","platform":"Desktop – Anasayfa","dimensions":"160x600","brand":"Garanti BBVA","sector":"Bankacılık & Finans","campaign":"Garanti BBVA Mobil'den iPhone Kirala (Aylık 5.750 TL)","creativeRelPath":"deep_reports/aksam.com.tr/creatives/desk_home_r3_01_kule_banner_160x600.png","imgSrc":"gorseller/171_aksam.com.tr_desk_home_r3_01_kule_banner_160x600.webp"},{"site":"Akşam","domain":"aksam.com.tr","scanTime":"12:14","format":"Pop-up / Interstitial","platform":"Desktop – Haber Detay","dimensions":"800x600","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Excalibur G915 — Güçlü. Hızlı. İnce. (20,5 mm)","creativeRelPath":"deep_reports/aksam.com.tr/creatives/desk_haber_2_03_pop_up_interstitial_800x600.png","imgSrc":"gorseller/172_aksam.com.tr_desk_haber_2_03_pop_up_interstitial_800x600.webp"},{"site":"Akşam","domain":"aksam.com.tr","scanTime":"12:14","format":"Video Pre-roll","platform":"Desktop – Video","dimensions":"888x500","brand":"Garanti BBVA","sector":"Bankacılık & Finans","campaign":"Garanti BBVA Mobil'den iPhone Kirala (Aylık 5.750 TL)","creativeRelPath":"deep_reports/aksam.com.tr/creatives/desk_video_2_preroll.png","imgSrc":"gorseller/173_aksam.com.tr_desk_video_2_preroll.webp"},{"site":"Akşam","domain":"aksam.com.tr","scanTime":"12:14","format":"Masthead","platform":"Mobil – Anasayfa","dimensions":"320x120","brand":"Garanti BBVA","sector":"Bankacılık & Finans","campaign":"Garanti BBVA Mobil'den iPhone Kirala (Aylık 5.750 TL)","creativeRelPath":"deep_reports/aksam.com.tr/creatives/mob_home_r1_01_masthead_320x120.png","imgSrc":"gorseller/174_aksam.com.tr_mob_home_r1_01_masthead_320x120.webp"},{"site":"Akşam","domain":"aksam.com.tr","scanTime":"12:14","format":"Kare Banner (MPU)","platform":"Mobil – Anasayfa","dimensions":"300x340","brand":"Garanti BBVA","sector":"Bankacılık & Finans","campaign":"Garanti BBVA Mobil'den iPhone Kirala (Aylık 5.750 TL)","creativeRelPath":"deep_reports/aksam.com.tr/creatives/mob_home_r1_02_kare_banner_mpu_300x340.png","imgSrc":"gorseller/175_aksam.com.tr_mob_home_r1_02_kare_banner_mpu_300x340.webp"},{"site":"Takvim","domain":"takvim.com.tr","scanTime":"12:16","format":"Pageskin (Sayfa Giydirme)","platform":"Desktop – Anasayfa","dimensions":"205x900","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Excalibur G887 — Büyük Ekran Büyük Heyecan","creativeRelPath":"deep_reports/takvim.com.tr/creatives/desk_home_r1_03_pageskin_sayfa_giydirme_205x900.png","imgSrc":"gorseller/176_takvim.com.tr_desk_home_r1_03_pageskin_sayfa_giydirme_205x900.webp"},{"site":"Takvim","domain":"takvim.com.tr","scanTime":"12:16","format":"Pageskin (Sayfa Giydirme)","platform":"Desktop – Anasayfa","dimensions":"205x900","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Excalibur G915 — Güçlü. Hızlı. İnce. (20,5 mm)","creativeRelPath":"deep_reports/takvim.com.tr/creatives/desk_home_r2_03_pageskin_sayfa_giydirme_205x900.png","imgSrc":"gorseller/177_takvim.com.tr_desk_home_r2_03_pageskin_sayfa_giydirme_205x900.webp"},{"site":"Takvim","domain":"takvim.com.tr","scanTime":"12:16","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"BİM","sector":"E-Ticaret & Perakende","campaign":"27 Aralık Aktüel Ürünler — Kalbimde Benim","creativeRelPath":"deep_reports/takvim.com.tr/creatives/desk_home_r3_01_masthead_970x250.png","imgSrc":"gorseller/178_takvim.com.tr_desk_home_r3_01_masthead_970x250.webp"},{"site":"Takvim","domain":"takvim.com.tr","scanTime":"12:16","format":"Pageskin (Sayfa Giydirme)","platform":"Desktop – Haber Detay","dimensions":"205x900","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Excalibur G887 — Büyük Ekran Büyük Heyecan","creativeRelPath":"deep_reports/takvim.com.tr/creatives/desk_haber_1_03_pageskin_sayfa_giydirme_205x900.png","imgSrc":"gorseller/179_takvim.com.tr_desk_haber_1_03_pageskin_sayfa_giydirme_205x900.webp"},{"site":"Takvim","domain":"takvim.com.tr","scanTime":"12:16","format":"Masthead","platform":"Desktop – Video","dimensions":"970x250","brand":"BİM","sector":"E-Ticaret & Perakende","campaign":"27 Aralık Aktüel Ürünler — Kalbimde Benim","creativeRelPath":"deep_reports/takvim.com.tr/creatives/desk_video_1_01_masthead_970x250.png","imgSrc":"gorseller/180_takvim.com.tr_desk_video_1_01_masthead_970x250.webp"},{"site":"Takvim","domain":"takvim.com.tr","scanTime":"12:16","format":"Pageskin (Sayfa Giydirme)","platform":"Desktop – Video","dimensions":"205x900","brand":"Casper","sector":"Teknoloji & Elektronik","campaign":"Excalibur G915 — Güçlü. Hızlı. İnce. (20,5 mm)","creativeRelPath":"deep_reports/takvim.com.tr/creatives/desk_video_1_02_pageskin_sayfa_giydirme_205x900.png","imgSrc":"gorseller/181_takvim.com.tr_desk_video_1_02_pageskin_sayfa_giydirme_205x900.webp"},{"site":"Takvim","domain":"takvim.com.tr","scanTime":"12:16","format":"Kare Banner (MPU)","platform":"Mobil – Haber Detay","dimensions":"336x280","brand":"Oliville / Wyndham (Artı Mülk)","sector":"Gayrimenkul & AVM","campaign":"Oliville Wyndham — Golden Visa, 12 Ay Vade","creativeRelPath":"deep_reports/takvim.com.tr/creatives/mob_haber_1_03_kare_banner_mpu_336x280.png","imgSrc":"gorseller/182_takvim.com.tr_mob_haber_1_03_kare_banner_mpu_336x280.webp"},{"site":"Diriliş Postası","domain":"dirilispostasi.com","scanTime":"12:14","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"VakıfBank","sector":"Bankacılık & Finans","campaign":"VakıfBank Vinov İş Yeri Mobil — Tahsilatlar Artık Cebinizde","creativeRelPath":"deep_reports/dirilispostasi.com/creatives/desk_home_r1_01_masthead_970x250.png","imgSrc":"gorseller/183_dirilispostasi.com_desk_home_r1_01_masthead_970x250.webp"},{"site":"Diriliş Postası","domain":"dirilispostasi.com","scanTime":"12:14","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"Halkbank","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/dirilispostasi.com/creatives/desk_home_r1_02_masthead_970x250.png","imgSrc":"gorseller/184_dirilispostasi.com_desk_home_r1_02_masthead_970x250.webp"},{"site":"Diriliş Postası","domain":"dirilispostasi.com","scanTime":"12:14","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"VakıfBank","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/dirilispostasi.com/creatives/desk_home_r2_01_masthead_970x250.png","imgSrc":"gorseller/185_dirilispostasi.com_desk_home_r2_01_masthead_970x250.webp"},{"site":"Diriliş Postası","domain":"dirilispostasi.com","scanTime":"12:14","format":"Masthead","platform":"Desktop – Video","dimensions":"970x250","brand":"VakıfBank","sector":"Bankacılık & Finans","campaign":"VakıfBank Vinov İş Yeri Mobil — Tahsilatlar Artık Cebinizde","creativeRelPath":"deep_reports/dirilispostasi.com/creatives/desk_video_list_01_masthead_970x250.png","imgSrc":"gorseller/186_dirilispostasi.com_desk_video_list_01_masthead_970x250.webp"},{"site":"Diriliş Postası","domain":"dirilispostasi.com","scanTime":"12:14","format":"Masthead","platform":"Desktop – Video","dimensions":"970x250","brand":"Halkbank","sector":"Bankacılık & Finans","campaign":"Halkın Akademisi — Herkese Açık & Ücretsiz","creativeRelPath":"deep_reports/dirilispostasi.com/creatives/desk_video_1_02_masthead_970x250.png","imgSrc":"gorseller/187_dirilispostasi.com_desk_video_1_02_masthead_970x250.webp"},{"site":"Diriliş Postası","domain":"dirilispostasi.com","scanTime":"12:14","format":"Banner (857x482)","platform":"Desktop – Video","dimensions":"857x482","brand":"VakıfBank","sector":"Bankacılık & Finans","campaign":"VakıfBank Vinov İş Yeri Mobil — Tahsilatlar Artık Cebinizde","creativeRelPath":"deep_reports/dirilispostasi.com/creatives/desk_video_2_02_banner_857x482_857x482.png","imgSrc":"gorseller/188_dirilispostasi.com_desk_video_2_02_banner_857x482_857x482.webp"},{"site":"Diriliş Postası","domain":"dirilispostasi.com","scanTime":"12:14","format":"Masthead","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Emlak Konut","sector":"Gayrimenkul & AVM","campaign":"İlk Adım Ödeme Sistemi (%5 Peşinat, 120 Ay Vade, Son Gün 31 Aralık)","creativeRelPath":"deep_reports/dirilispostasi.com/creatives/mob_home_r1_01_masthead_320x100.png","imgSrc":"gorseller/189_dirilispostasi.com_mob_home_r1_01_masthead_320x100.webp"},{"site":"Diriliş Postası","domain":"dirilispostasi.com","scanTime":"12:14","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"VakıfBank","sector":"Bankacılık & Finans","campaign":"VakıfBank Vinov İş Yeri Mobil — Tahsilatlar Artık Cebinizde","creativeRelPath":"deep_reports/dirilispostasi.com/creatives/mob_home_r2_01_mobil_banner_320x100.png","imgSrc":"gorseller/190_dirilispostasi.com_mob_home_r2_01_mobil_banner_320x100.webp"},{"site":"Diriliş Postası","domain":"dirilispostasi.com","scanTime":"12:14","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Halkbank","sector":"Bankacılık & Finans","campaign":"Halkın Akademisi — Herkese Açık & Ücretsiz","creativeRelPath":"deep_reports/dirilispostasi.com/creatives/mob_home_r2_02_mobil_banner_320x100.png","imgSrc":"gorseller/191_dirilispostasi.com_mob_home_r2_02_mobil_banner_320x100.webp"},{"site":"Dünya","domain":"dunya.com","scanTime":"12:18","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"TEB / CEPTETEB","sector":"Bankacılık & Finans","campaign":"TEB-AY Yapay Zeka Akıllı Yardımcınız CEPTETEB'de","creativeRelPath":"deep_reports/dunya.com/creatives/desk_home_r1_01_masthead_970x250.png","imgSrc":"gorseller/192_dunya.com_desk_home_r1_01_masthead_970x250.webp"},{"site":"Dünya","domain":"dunya.com","scanTime":"12:18","format":"Masthead","platform":"Desktop – Haber Detay","dimensions":"970x250","brand":"Yapı Kredi","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/dunya.com/creatives/desk_haber_1_07_masthead_970x250.png","imgSrc":"gorseller/193_dunya.com_desk_haber_1_07_masthead_970x250.webp"},{"site":"Dünya","domain":"dunya.com","scanTime":"12:18","format":"Mobil Banner","platform":"Desktop – Haber Detay","dimensions":"320x100","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Doğru Plan ile 7. Ayda Teslim","creativeRelPath":"deep_reports/dunya.com/creatives/desk_haber_1_09_mobil_banner_320x100.png","imgSrc":"gorseller/194_dunya.com_desk_haber_1_09_mobil_banner_320x100.webp"},{"site":"Dünya","domain":"dunya.com","scanTime":"12:18","format":"Kare Banner (MPU)","platform":"Desktop – Haber Detay","dimensions":"300x250","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"3.000.000 TL'lik Araba Ayda 30.000 TL Peşinatsız","creativeRelPath":"deep_reports/dunya.com/creatives/desk_haber_1_11_kare_banner_mpu_300x250.png","imgSrc":"gorseller/195_dunya.com_desk_haber_1_11_kare_banner_mpu_300x250.webp"},{"site":"Dünya","domain":"dunya.com","scanTime":"12:18","format":"Kare Banner (MPU)","platform":"Desktop – Haber Detay","dimensions":"300x250","brand":"ING","sector":"Bankacılık & Finans","campaign":"Yeni ING'lilere 5.000 TL Promosyon & Masrafsız EFT/SWIFT","creativeRelPath":"deep_reports/dunya.com/creatives/desk_haber_1_12_kare_banner_mpu_300x250.png","imgSrc":"gorseller/196_dunya.com_desk_haber_1_12_kare_banner_mpu_300x250.webp"},{"site":"Dünya","domain":"dunya.com","scanTime":"12:18","format":"Kare Banner (MPU)","platform":"Desktop – Haber Detay","dimensions":"300x250","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Doğru Plan ile 7. Ayda Teslim","creativeRelPath":"deep_reports/dunya.com/creatives/desk_haber_1_14_kare_banner_mpu_300x250.png","imgSrc":"gorseller/197_dunya.com_desk_haber_1_14_kare_banner_mpu_300x250.webp"},{"site":"Dünya","domain":"dunya.com","scanTime":"12:18","format":"Mobil Banner","platform":"Desktop – Haber Detay","dimensions":"320x100","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"3.000.000 TL'lik Araba Ayda 30.000 TL Peşinatsız","creativeRelPath":"deep_reports/dunya.com/creatives/desk_haber_1_17_mobil_banner_320x100.png","imgSrc":"gorseller/198_dunya.com_desk_haber_1_17_mobil_banner_320x100.webp"},{"site":"Dünya","domain":"dunya.com","scanTime":"12:18","format":"Mobil Banner","platform":"Desktop – Haber Detay","dimensions":"320x100","brand":"AJet","sector":"Turizm & Havacılık","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/dunya.com/creatives/desk_haber_2_04_mobil_banner_320x100.png","imgSrc":"gorseller/199_dunya.com_desk_haber_2_04_mobil_banner_320x100.webp"},{"site":"Dünya","domain":"dunya.com","scanTime":"12:18","format":"Kare Banner (MPU)","platform":"Desktop – Haber Detay","dimensions":"300x250","brand":"ING","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/dunya.com/creatives/desk_haber_2_12_kare_banner_mpu_300x250.png","imgSrc":"gorseller/200_dunya.com_desk_haber_2_12_kare_banner_mpu_300x250.webp"},{"site":"Dünya","domain":"dunya.com","scanTime":"12:18","format":"Mobil Banner","platform":"Desktop – Haber Detay","dimensions":"320x100","brand":"Turkcell Superonline","sector":"Telekomünikasyon","campaign":"Superonline Fiber — İlk 2 Ay Ücretsiz (950 TL/Ay)","creativeRelPath":"deep_reports/dunya.com/creatives/desk_haber_2_13_mobil_banner_320x100.png","imgSrc":"gorseller/201_dunya.com_desk_haber_2_13_mobil_banner_320x100.webp"},{"site":"Dünya","domain":"dunya.com","scanTime":"12:18","format":"Masthead","platform":"Desktop – Haber Detay","dimensions":"1440x250","brand":"AJet","sector":"Turizm & Havacılık","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/dunya.com/creatives/desk_haber_2_20_masthead_1440x250.png","imgSrc":"gorseller/202_dunya.com_desk_haber_2_20_masthead_1440x250.webp"},{"site":"Dünya","domain":"dunya.com","scanTime":"12:18","format":"Masthead","platform":"Desktop – Video","dimensions":"970x250","brand":"Turkcell Superonline","sector":"Telekomünikasyon","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/dunya.com/creatives/desk_video_list_03_masthead_970x250.png","imgSrc":"gorseller/203_dunya.com_desk_video_list_03_masthead_970x250.webp"},{"site":"Dünya","domain":"dunya.com","scanTime":"12:18","format":"Masthead","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Kuveyt Türk","sector":"Bankacılık & Finans","campaign":"Bana Göre Bankacılık — KOBİ'lere Özel Çözümler","creativeRelPath":"deep_reports/dunya.com/creatives/mob_home_r1_02_masthead_320x100.png","imgSrc":"gorseller/204_dunya.com_mob_home_r1_02_masthead_320x100.webp"},{"site":"Dünya","domain":"dunya.com","scanTime":"12:18","format":"Sticky Banner","platform":"Mobil – Anasayfa","dimensions":"390x100","brand":"Kuveyt Türk","sector":"Bankacılık & Finans","campaign":"Bana Göre Bankacılık — KOBİ'lere Özel Çözümler","creativeRelPath":"deep_reports/dunya.com/creatives/mob_home_r1_04_sticky_banner_390x100.png","imgSrc":"gorseller/205_dunya.com_mob_home_r1_04_sticky_banner_390x100.webp"},{"site":"Dünya","domain":"dunya.com","scanTime":"12:18","format":"Masthead","platform":"Mobil – Anasayfa","dimensions":"370x120","brand":"Garanti BBVA","sector":"Bankacılık & Finans","campaign":"Tami Fiziki POS'a Başvur","creativeRelPath":"deep_reports/dunya.com/creatives/mob_home_r2_04_masthead_370x120.png","imgSrc":"gorseller/206_dunya.com_mob_home_r2_04_masthead_370x120.webp"},{"site":"Ekonomim","domain":"ekonomim.com","scanTime":"12:17","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Doğru Plan ile 7. Ayda Teslim","creativeRelPath":"deep_reports/ekonomim.com/creatives/desk_home_r1_05_masthead_970x250.png","imgSrc":"gorseller/207_ekonomim.com_desk_home_r1_05_masthead_970x250.webp"},{"site":"Ekonomim","domain":"ekonomim.com","scanTime":"12:17","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"980x250","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"Evine / Aracına Giden Plan Hazır — 7. Ayda Teslim","creativeRelPath":"deep_reports/ekonomim.com/creatives/desk_home_r3_04_masthead_980x250.png","imgSrc":"gorseller/208_ekonomim.com_desk_home_r3_04_masthead_980x250.webp"},{"site":"Ekonomim","domain":"ekonomim.com","scanTime":"12:17","format":"Kare Banner (MPU)","platform":"Desktop – Haber Detay","dimensions":"300x250","brand":"ING","sector":"Bankacılık & Finans","campaign":"Yeni ING'lilere 5.000 TL Promosyon & Masrafsız EFT/SWIFT","creativeRelPath":"deep_reports/ekonomim.com/creatives/desk_haber_2_08_kare_banner_mpu_300x250.png","imgSrc":"gorseller/209_ekonomim.com_desk_haber_2_08_kare_banner_mpu_300x250.webp"},{"site":"Ekonomim","domain":"ekonomim.com","scanTime":"12:17","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Yapı Kredi","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/ekonomim.com/creatives/mob_home_r1_02_mobil_banner_320x100.png","imgSrc":"gorseller/210_ekonomim.com_mob_home_r1_02_mobil_banner_320x100.webp"},{"site":"Ekonomim","domain":"ekonomim.com","scanTime":"12:17","format":"Banner (370x280)","platform":"Mobil – Anasayfa","dimensions":"370x280","brand":"Yapı Kredi","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/ekonomim.com/creatives/mob_home_r1_05_banner_370x280_370x280.png","imgSrc":"gorseller/211_ekonomim.com_mob_home_r1_05_banner_370x280_370x280.webp"},{"site":"Ekonomim","domain":"ekonomim.com","scanTime":"12:17","format":"Sticky Banner","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Yapı Kredi","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/ekonomim.com/creatives/mob_home_r1_06_sticky_banner_320x100.png","imgSrc":"gorseller/212_ekonomim.com_mob_home_r1_06_sticky_banner_320x100.webp"},{"site":"Ekonomim","domain":"ekonomim.com","scanTime":"12:17","format":"Masthead","platform":"Mobil – Anasayfa","dimensions":"370x120","brand":"Yapı Kredi","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/ekonomim.com/creatives/mob_home_r1_08_masthead_370x120.png","imgSrc":"gorseller/213_ekonomim.com_mob_home_r1_08_masthead_370x120.webp"},{"site":"Ekonomim","domain":"ekonomim.com","scanTime":"12:17","format":"Sticky Banner","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Eminevim","sector":"Tasarruf Finansman","campaign":"3.000.000 TL'lik Araba Ayda 30.000 TL Peşinatsız","creativeRelPath":"deep_reports/ekonomim.com/creatives/mob_home_r2_06_sticky_banner_320x100.png","imgSrc":"gorseller/214_ekonomim.com_mob_home_r2_06_sticky_banner_320x100.webp"},{"site":"SuperHaber","domain":"superhaber.com","scanTime":"12:18","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"Türk Telekom","sector":"Telekomünikasyon","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/superhaber.com/creatives/desk_home_r1_03_masthead_970x250.png","imgSrc":"gorseller/215_superhaber.com_desk_home_r1_03_masthead_970x250.webp"},{"site":"SuperHaber","domain":"superhaber.com","scanTime":"12:18","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"Halkbank","sector":"Bankacılık & Finans","campaign":"Halkın Akademisi — Herkese Açık & Ücretsiz","creativeRelPath":"deep_reports/superhaber.com/creatives/desk_home_r1_04_masthead_970x250.png","imgSrc":"gorseller/216_superhaber.com_desk_home_r1_04_masthead_970x250.webp"},{"site":"SuperHaber","domain":"superhaber.com","scanTime":"12:18","format":"Kare Banner (MPU)","platform":"Desktop – Anasayfa","dimensions":"300x250","brand":"Türk Telekom","sector":"Telekomünikasyon","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/superhaber.com/creatives/desk_home_r1_06_kare_banner_mpu_300x250.png","imgSrc":"gorseller/217_superhaber.com_desk_home_r1_06_kare_banner_mpu_300x250.webp"},{"site":"SuperHaber","domain":"superhaber.com","scanTime":"12:18","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"Emlak Konut","sector":"Gayrimenkul & AVM","campaign":"İlk Adım Ödeme Sistemi (%5 Peşinat, 120 Ay Vade, Son Gün 31 Aralık)","creativeRelPath":"deep_reports/superhaber.com/creatives/desk_home_r1_08_masthead_970x250.png","imgSrc":"gorseller/218_superhaber.com_desk_home_r1_08_masthead_970x250.webp"},{"site":"SuperHaber","domain":"superhaber.com","scanTime":"12:18","format":"Masthead","platform":"Desktop – Anasayfa","dimensions":"970x250","brand":"AJet","sector":"Turizm & Havacılık","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/superhaber.com/creatives/desk_home_r3_09_masthead_970x250.png","imgSrc":"gorseller/219_superhaber.com_desk_home_r3_09_masthead_970x250.webp"},{"site":"SuperHaber","domain":"superhaber.com","scanTime":"12:18","format":"Kule Banner","platform":"Desktop – Haber Detay","dimensions":"160x606","brand":"Türkiye İş Bankası","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/superhaber.com/creatives/desk_haber_1_01_kule_banner_160x606.png","imgSrc":"gorseller/220_superhaber.com_desk_haber_1_01_kule_banner_160x606.webp"},{"site":"SuperHaber","domain":"superhaber.com","scanTime":"12:18","format":"Masthead","platform":"Desktop – Haber Detay","dimensions":"970x250","brand":"Türk Telekom","sector":"Telekomünikasyon","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/superhaber.com/creatives/desk_haber_1_03_masthead_970x250.png","imgSrc":"gorseller/221_superhaber.com_desk_haber_1_03_masthead_970x250.webp"},{"site":"SuperHaber","domain":"superhaber.com","scanTime":"12:18","format":"Kare Banner (MPU)","platform":"Desktop – Haber Detay","dimensions":"300x250","brand":"Türkiye İş Bankası","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/superhaber.com/creatives/desk_haber_1_04_kare_banner_mpu_300x250.png","imgSrc":"gorseller/222_superhaber.com_desk_haber_1_04_kare_banner_mpu_300x250.webp"},{"site":"SuperHaber","domain":"superhaber.com","scanTime":"12:18","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Halkbank","sector":"Bankacılık & Finans","campaign":"Halkın Akademisi — Herkese Açık & Ücretsiz","creativeRelPath":"deep_reports/superhaber.com/creatives/mob_home_r1_02_mobil_banner_320x100.png","imgSrc":"gorseller/223_superhaber.com_mob_home_r1_02_mobil_banner_320x100.webp"},{"site":"SuperHaber","domain":"superhaber.com","scanTime":"12:18","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Emlak Konut","sector":"Gayrimenkul & AVM","campaign":"İlk Adım Ödeme Sistemi (%5 Peşinat, 120 Ay Vade, Son Gün 31 Aralık)","creativeRelPath":"deep_reports/superhaber.com/creatives/mob_home_r1_03_mobil_banner_320x100.png","imgSrc":"gorseller/224_superhaber.com_mob_home_r1_03_mobil_banner_320x100.webp"},{"site":"SuperHaber","domain":"superhaber.com","scanTime":"12:18","format":"Mobil Banner","platform":"Mobil – Anasayfa","dimensions":"320x100","brand":"Emlak Konut","sector":"Gayrimenkul & AVM","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/superhaber.com/creatives/mob_home_r1_04_mobil_banner_320x100.png","imgSrc":"gorseller/225_superhaber.com_mob_home_r1_04_mobil_banner_320x100.webp"},{"site":"SuperHaber","domain":"superhaber.com","scanTime":"12:18","format":"Kare Banner (MPU)","platform":"Mobil – Haber Detay","dimensions":"300x250","brand":"Türkiye İş Bankası","sector":"Bankacılık & Finans","campaign":"Marka Kampanyası","creativeRelPath":"deep_reports/superhaber.com/creatives/mob_haber_1_02_kare_banner_mpu_300x250.png","imgSrc":"gorseller/226_superhaber.com_mob_haber_1_02_kare_banner_mpu_300x250.webp"},{"site":"SuperHaber","domain":"superhaber.com","scanTime":"12:18","format":"Mobil Banner","platform":"Mobil – Haber Detay","dimensions":"320x100","brand":"Emlak Konut","sector":"Gayrimenkul & AVM","campaign":"İlk Adım Ödeme Sistemi (%5 Peşinat, 120 Ay Vade, Son Gün 31 Aralık)","creativeRelPath":"deep_reports/superhaber.com/creatives/mob_haber_1_04_mobil_banner_320x100.png","imgSrc":"gorseller/227_superhaber.com_mob_haber_1_04_mobil_banner_320x100.webp"},{"site":"SuperHaber","domain":"superhaber.com","scanTime":"12:18","format":"Kare Banner (MPU)","platform":"Mobil – Haber Detay","dimensions":"300x250","brand":"Türkiye İş Bankası","sector":"Bankacılık & Finans","campaign":"İşCep Visa ile 250 TL Sabit Yurt Dışı Para Transferi","creativeRelPath":"deep_reports/superhaber.com/creatives/mob_haber_1_06_kare_banner_mpu_300x250.png","imgSrc":"gorseller/228_superhaber.com_mob_haber_1_06_kare_banner_mpu_300x250.webp"}];
+const SITES = [{"site":"TV100","domain":"tv100.com","url":"https://www.tv100.com","own":true,"scanTime":"11:45","filteredGoogle":62},{"site":"Medyatava","domain":"medyatava.com","url":"https://www.medyatava.com","own":true,"scanTime":"11:43","filteredGoogle":65},{"site":"Sabah","domain":"sabah.com.tr","url":"https://www.sabah.com.tr","own":false,"scanTime":"11:47","filteredGoogle":81},{"site":"A Haber","domain":"ahaber.com.tr","url":"https://www.ahaber.com.tr","own":false,"scanTime":"11:45","filteredGoogle":60},{"site":"Yeni Şafak","domain":"yenisafak.com","url":"https://www.yenisafak.com","own":false,"scanTime":"11:48","filteredGoogle":5},{"site":"En Son Haber","domain":"ensonhaber.com","url":"https://www.ensonhaber.com","own":false,"scanTime":"11:47","filteredGoogle":24},{"site":"Haber7","domain":"haber7.com","url":"https://www.haber7.com","own":false,"scanTime":"11:47","filteredGoogle":35},{"site":"Sözcü","domain":"sozcu.com.tr","url":"https://www.sozcu.com.tr","own":false,"scanTime":"11:51","filteredGoogle":28},{"site":"Milliyet","domain":"milliyet.com.tr","url":"https://www.milliyet.com.tr","own":false,"scanTime":"11:54","filteredGoogle":98},{"site":"Hürriyet","domain":"hurriyet.com.tr","url":"https://www.hurriyet.com.tr","own":false,"scanTime":"11:54","filteredGoogle":94},{"site":"Mynet","domain":"mynet.com","url":"https://www.mynet.com","own":false,"scanTime":"11:57","filteredGoogle":91},{"site":"Yeni Akit","domain":"yeniakit.com.tr","url":"https://www.yeniakit.com.tr","own":false,"scanTime":"11:57","filteredGoogle":38},{"site":"Timeturk","domain":"timeturk.com","url":"https://www.timeturk.com","own":false,"scanTime":"11:56","filteredGoogle":15},{"site":"İnternethaber","domain":"internethaber.com","url":"https://www.internethaber.com","own":false,"scanTime":"11:57","filteredGoogle":66},{"site":"CNN Türk","domain":"cnnturk.com","url":"https://www.cnnturk.com","own":false,"scanTime":"12:04","filteredGoogle":77},{"site":"NTV","domain":"ntv.com.tr","url":"https://www.ntv.com.tr","own":false,"scanTime":"12:03","filteredGoogle":21},{"site":"Habertürk","domain":"haberturk.com","url":"https://www.haberturk.com","own":false,"scanTime":"12:04","filteredGoogle":23},{"site":"Haber Global","domain":"haberglobal.com","url":"https://haberglobal.com","own":false,"scanTime":"12:02","filteredGoogle":38},{"site":"Yeni Birlik","domain":"gazetebirlik.com","url":"https://www.gazetebirlik.com","own":false,"scanTime":"12:04","filteredGoogle":15},{"site":"Milat","domain":"milatgazetesi.com","url":"https://www.milatgazetesi.com","own":false,"scanTime":"12:04","filteredGoogle":12},{"site":"TRHaber","domain":"trhaber.com","url":"https://www.trhaber.com","own":false,"scanTime":"12:06","filteredGoogle":8},{"site":"Haberler.com","domain":"haberler.com","url":"https://www.haberler.com","own":false,"scanTime":"12:13","filteredGoogle":31},{"site":"TGRT Haber","domain":"tgrthaber.com","url":"https://www.tgrthaber.com","own":false,"scanTime":"12:10","filteredGoogle":20},{"site":"Türkiye Gazetesi","domain":"turkiyegazetesi.com.tr","url":"https://www.turkiyegazetesi.com.tr","own":false,"scanTime":"12:10","filteredGoogle":13},{"site":"Akşam","domain":"aksam.com.tr","url":"https://www.aksam.com.tr","own":false,"scanTime":"12:14","filteredGoogle":54},{"site":"Takvim","domain":"takvim.com.tr","url":"https://www.takvim.com.tr","own":false,"scanTime":"12:16","filteredGoogle":90},{"site":"Diriliş Postası","domain":"dirilispostasi.com","url":"https://www.dirilispostasi.com","own":false,"scanTime":"12:14","filteredGoogle":0},{"site":"Dünya","domain":"dunya.com","url":"https://www.dunya.com","own":false,"scanTime":"12:18","filteredGoogle":42},{"site":"Ekonomim","domain":"ekonomim.com","url":"https://www.ekonomim.com","own":false,"scanTime":"12:17","filteredGoogle":40},{"site":"SuperHaber","domain":"superhaber.com","url":"https://www.superhaber.com","own":false,"scanTime":"12:18","filteredGoogle":39}];
+let activeTab = '__SUMMARY__';
+let activeSummarySection = 'brands';
+let globalViewMode = 'visual';
+let pendingGlobalFilter = null;
+
+const SECTOR_COLORS = {
+  'Bankacılık & Finans':     { bg: '#eff6ff', fg: '#1e40af', bd: '#bfdbfe', bar: '#1d4ed8' },
+  'Tasarruf Finansman':      { bg: '#ecfdf5', fg: '#065f46', bd: '#a7f3d0', bar: '#059669' },
+  'Teknoloji & Elektronik':  { bg: '#f5f3ff', fg: '#5b21b6', bd: '#ddd6fe', bar: '#7c3aed' },
+  'Gayrimenkul & AVM':       { bg: '#fffbeb', fg: '#92400e', bd: '#fde68a', bar: '#d97706' },
+  'Otomotiv & Akaryakıt':    { bg: '#fef2f2', fg: '#991b1b', bd: '#fecaca', bar: '#dc2626' },
+  'Turizm & Havacılık':      { bg: '#f0fdfa', fg: '#0f766e', bd: '#99f6e4', bar: '#0d9488' },
+  'Telekomünikasyon':        { bg: '#f0f9ff', fg: '#0369a1', bd: '#bae6fd', bar: '#0284c7' },
+  'Sigorta & BES':           { bg: '#fdf2f8', fg: '#9d174d', bd: '#fbcfe8', bar: '#db2777' },
+  'E-Ticaret & Perakende':   { bg: '#fff7ed', fg: '#9a3412', bd: '#fed7aa', bar: '#ea580c' },
+  'Moda & Perakende':        { bg: '#faf5ff', fg: '#6b21a8', bd: '#e9d5ff', bar: '#9333ea' },
+  'Eğitim':                  { bg: '#f0fdf4', fg: '#166534', bd: '#bbf7d0', bar: '#16a34a' },
+  'Sağlık & İlaç':           { bg: '#fefce8', fg: '#854d0e', bd: '#fef08a', bar: '#ca8a04' },
+  'Kripto & Fintech':        { bg: '#eef2ff', fg: '#3730a3', bd: '#c7d2fe', bar: '#4f46e5' },
+  'Holding & Kurumsal':      { bg: '#f8fafc', fg: '#334155', bd: '#cbd5e1', bar: '#475569' },
+  'Kültür & Sanat':          { bg: '#fdf4ff', fg: '#86198f', bd: '#f5d0fe', bar: '#a21caf' },
+  'Yapı & Ev':               { bg: '#f7fee7', fg: '#3f6212', bd: '#d9f99d', bar: '#65a30d' }
+};
+function secColor(sec) { return SECTOR_COLORS[sec] || { bg: '#f3f4f6', fg: '#374151', bd: '#e5e7eb', bar: '#4b5563' }; }
+function secBadge(sec) {
+  const c = secColor(sec);
+  return '<span class="badge" style="background:' + c.bg + ';color:' + c.fg + ';border-color:' + c.bd + ';">' + esc(sec) + '</span>';
+}
+
+function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function favUrl(domain) { return 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(domain) + '&sz=64'; }
+function favImg(domain, cls) { return '<img class="' + cls + '" src="' + favUrl(domain) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'" />'; }
+const BRAND_DOMAINS = {
+  '2Plan': '2plan.com.tr',
+  'AJet': 'ajet.com',
+  'Akbank': 'akbank.com',
+  'Albayrak Tasarruf Finansman': 'albayrak.com.tr',
+  'Apple Yetkili Satıcı (iPhone Değiş Tokuş)': 'apple.com',
+  'Bambi Yatak': 'bambi.com.tr',
+  'BİM': 'bim.com.tr',
+  'Binance': 'binance.com',
+  'Casper': 'casper.com.tr',
+  'Daha Daha (Coca-Cola)': 'dahadaha.com',
+  'DenizBank': 'denizbank.com',
+  'Doğa Koleji': 'dogakoleji.k12.tr',
+  'Dünya Katılım Bankası': 'dunyakatilim.com.tr',
+  'Eli Lilly': 'lilly.com',
+  'Emaa Blue Portföy': 'emaablue.com',
+  'Eminevim': 'eminevim.com',
+  'Emlak Katılım (Katılımevim & Birevim)': 'emlakkatilim.com.tr',
+  'Emlak Konut': 'emlakkonut.com.tr',
+  'Etstur': 'etstur.com',
+  'Folkart': 'folkart.com.tr',
+  'Fuzul Ev': 'fuzulev.com.tr',
+  'Garanti BBVA': 'garantibbva.com.tr',
+  'Halkbank': 'halkbank.com.tr',
+  'Hayat Finans': 'hayatfinans.com.tr',
+  'Hızlı Çiçek': 'hizlicicek.com',
+  'ING': 'ing.com.tr',
+  'İstanbul Alışveriş Merkezi (İFM)': 'ifm.gov.tr',
+  'İş Sanat': 'issanat.com.tr',
+  'Jeep': 'jeep.com.tr',
+  'Katılım Emeklilik': 'katilimemeklilik.com.tr',
+  'Kiğılı': 'kigili.com',
+  'Koç Topluluğu (100. Yıl)': 'koc.com.tr',
+  'Kuveyt Türk': 'kuveytturk.com.tr',
+  'Magnimore (Tab İlaç)': 'tabilac.com',
+  'Merkezi Kayıt İstanbul (MKK)': 'mkk.com.tr',
+  'migros.com.tr': 'migros.com.tr',
+  'Milli Piyango': 'millipiyangoonline.com',
+  'Oliville / Wyndham (Artı Mülk)': 'wyndhamhotels.com',
+  'PayTR': 'paytr.com',
+  'Petlas': 'petlas.com.tr',
+  'PttAVM': 'pttavm.com',
+  'QNB': 'qnb.com.tr',
+  'Sinpaş Yapı Tasarruf Sandığı (YTS)': 'sinpasyts.com.tr',
+  'sokmarket.com.tr': 'sokmarket.com.tr',
+  'Stablex': 'stablex.com.tr',
+  'Swarovski': 'swarovski.com',
+  'TEB / CEPTETEB': 'teb.com.tr',
+  'Terakki Vakfı Okulları': 'terakki.org.tr',
+  'Trendyol': 'trendyol.com',
+  'Turkcell': 'turkcell.com.tr',
+  'Turkcell Superonline': 'superonline.net',
+  'Türk Altın İşletmeleri': 'turkaltin.com.tr',
+  'Türk Hava Yolları (THY)': 'turkishairlines.com',
+  'Türk Telekom': 'turktelekom.com.tr',
+  'Türkiye Hayat Emeklilik': 'turkiyesigorta.com.tr',
+  'Türkiye İş Bankası': 'isbank.com.tr',
+  'Vakıf Katılım': 'vakifkatilim.com.tr',
+  'VakıfBank': 'vakifbank.com.tr',
+  'Vogel': 'vogel.com.tr',
+  'Volkswagen': 'vw.com.tr',
+  'Volvo': 'volvocars.com',
+  'Yapı Kredi': 'yapikredi.com.tr',
+  'Zen Pırlanta': 'zenpirlanta.com',
+  'Ziraat Bankası': 'ziraatbank.com.tr'
+};
+function brandDomain(brand) {
+  if (!brand) return '';
+  if (BRAND_DOMAINS[brand]) return BRAND_DOMAINS[brand];
+  if (/^[a-z0-9.-]+.[a-z]{2,}$/i.test(brand.trim())) return brand.trim().toLowerCase();
+  return '';
+}
+function brandFav(brand) {
+  const d = brandDomain(brand);
+  return d ? favImg(d, 'site-favicon-sm') : '';
+}
+function fmtBadge(fmt) { if (/pre-roll/i.test(fmt)) return 'badge b-purple'; if (/interstitial|pop-up/i.test(fmt)) return 'badge b-amber'; return 'badge b-blue'; }
+
+function openMobileDrawer() { document.getElementById('mobileDrawerBackdrop')?.classList.add('open'); }
+function closeMobileDrawer() { document.getElementById('mobileDrawerBackdrop')?.classList.remove('open'); }
+
+function renderNav() {
+  const ownSites = SITES.filter(s => s.own);
+  const compSites = SITES.filter(s => !s.own);
+
+  const ownHtml = ownSites.map(s => {
+    const cnt = ROWS.filter(r => r.site === s.site).length;
+    return `<button class="own-site-btn ${activeTab === s.site ? 'active' : ''}" onclick="closeMobileDrawer();selectTab('${esc(s.site)}')" title="${esc(s.site)} — Saat: ${esc(s.scanTime)} (${cnt})">${favImg(s.domain, 'site-favicon')}<span>${esc(s.site)}</span><span class="own-cnt">${cnt}</span></button>`;
+  }).join('');
+
+  const compHtml = compSites.map(s => {
+    const cnt = ROWS.filter(r => r.site === s.site).length;
+    return `<button class="site-tab-btn ${activeTab === s.site ? 'active' : ''}" onclick="closeMobileDrawer();selectTab('${esc(s.site)}')" title="${esc(s.site)} — Saat: ${esc(s.scanTime)} (${cnt})">${favImg(s.domain, 'site-favicon')}<span class="site-tab-name">${esc(s.site)}</span><span class="site-tab-count">${cnt}</span></button>`;
+  }).join('');
+
+  document.getElementById('ownSitesNav').innerHTML = ownHtml;
+  document.getElementById('sitesNav').innerHTML = compHtml;
+  const mobOwn = document.getElementById('mobOwnSitesNav');
+  const mobComp = document.getElementById('mobSitesNav');
+  if (mobOwn) mobOwn.innerHTML = ownHtml;
+  if (mobComp) mobComp.innerHTML = compHtml;
+
+  const isSum = activeTab === '__SUMMARY__';
+  document.getElementById('tab-summary').classList.toggle('active', isSum);
+  const mobSum = document.getElementById('mob-tab-summary');
+  const mobTrig = document.getElementById('mob-sites-trigger');
+  if (mobSum) mobSum.classList.toggle('primary-active', isSum);
+  if (mobTrig) {
+    mobTrig.classList.toggle('primary-active', !isSum);
+    if (isSum) {
+      mobTrig.innerHTML = 'Siteler (30) ▾';
+    } else {
+      const cur = SITES.find(s => s.site === activeTab);
+      mobTrig.innerHTML = (cur ? favImg(cur.domain, 'site-favicon-sm') : '') + esc(activeTab) + ' ▾';
+    }
+  }
+}
+
+function selectTab(tab) {
+  activeTab = tab;
+  if (tab === '__SUMMARY__') activeSummarySection = 'brands';
+  renderNav();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (tab === '__SUMMARY__') renderSummary();
+  else renderSiteView(tab);
+}
+
+function selectSummarySection(sec) {
+  activeSummarySection = sec;
+  renderSummary();
+}
+
+function jumpToVisualFilter(type, value) {
+  pendingGlobalFilter = { type, value };
+  activeSummarySection = 'visual';
+  globalViewMode = 'visual';
+  renderSummary();
+}
+
+function renderSummary() {
+  const uniqueBrands = new Set(ROWS.map(r => r.brand)).size;
+  const prerolls = ROWS.filter(r => r.format === 'Video Pre-roll');
+  const totalFiltered = SITES.reduce((a, s) => a + (s.filteredGoogle || 0), 0);
+
+  const secMap = {};
+  ROWS.forEach(r => { if (!secMap[r.sector]) secMap[r.sector] = { sector: r.sector, count: 0, brands: new Set() }; secMap[r.sector].count++; secMap[r.sector].brands.add(r.brand); });
+  const sectors = Object.values(secMap).sort((a,b) => b.count - a.count);
+
+  const brMap = {};
+  ROWS.forEach(r => { if (!brMap[r.brand]) brMap[r.brand] = { brand: r.brand, sector: r.sector, count: 0, sites: new Set(), formats: new Set() }; brMap[r.brand].count++; brMap[r.brand].sites.add(r.site); brMap[r.brand].formats.add(r.format); });
+  const topBrands = Object.values(brMap).sort((a,b) => b.count - a.count || a.brand.localeCompare(b.brand, 'tr'));
+
+  let bodyHtml = '';
+  if (activeSummarySection === 'brands') {
+    bodyHtml = `
+      <div class="section-card">
+        <h2 class="section-title">1. En Çok Görünen Markalar (İlk 30) <span style="font-size:12px;font-weight:400;color:var(--muted);">(Görsellerini görmek için bir markaya tıklayın)</span></h2>
+        <div class="tbl-wrap"><table class="tbl-brands"><thead><tr><th class="center">#</th><th>Marka Adı</th><th>Sektör</th><th class="center">Yerleşim</th><th>Yayınlandığı Siteler</th><th>Formatlar</th></tr></thead><tbody>
+          ${topBrands.slice(0, 30).map((b, i) => `<tr class="clickable-row" onclick="jumpToVisualFilter('brand', '${esc(b.brand)}')"><td class="center">${i + 1}</td><td>${brandFav(b.brand)}<b>${esc(b.brand)}</b></td><td>${secBadge(b.sector)}</td><td class="center"><b>${b.count}</b></td><td>${esc(Array.from(b.sites).join(', '))}</td><td style="color:var(--text-secondary);">${esc(Array.from(b.formats).join(', '))}</td></tr>`).join('')}
+        </tbody></table></div>
+      </div>
+    `;
+  } else if (activeSummarySection === 'sectors') {
+    bodyHtml = `
+      <div class="section-card">
+        <h2 class="section-title">2. Sektör Dağılımı <span style="font-size:12px;font-weight:400;color:var(--muted);">(Görsellerini görmek için bir sektöre tıklayın)</span></h2>
+        <div class="tbl-wrap"><table class="tbl-sectors"><thead><tr><th>Sektör</th><th class="center">Tekil Marka</th><th class="center">Toplam Yerleşim</th><th>Pay (%)</th></tr></thead><tbody>
+          ${sectors.map(s => { const pct = ((s.count / Math.max(1, ROWS.length)) * 100).toFixed(1); const sc = secColor(s.sector); return `<tr class="clickable-row" onclick="jumpToVisualFilter('sector', '${esc(s.sector)}')"><td>${secBadge(s.sector)}</td><td class="center">${s.brands.size}</td><td class="center"><b>${s.count}</b></td><td><span class="bar-bg"><span class="bar-fill" style="width:${pct}%;background:${sc.bar};"></span></span><b>%${pct}</b></td></tr>`; }).join('')}
+        </tbody></table></div>
+      </div>
+    `;
+  } else if (activeSummarySection === 'visual') {
+    bodyHtml = `
+      <div class="section-card">
+        <h2 class="section-title">
+          <span>3. Görsel Bazlı Filtreleme (Tüm ${SITES.length} Site)</span>
+          <div class="view-toggle">
+            <button id="vt-visual" class="${globalViewMode === 'visual' ? 'active' : ''}" onclick="setGlobalView('visual')">Görsel Tangram</button>
+            <button id="vt-table" class="${globalViewMode === 'table' ? 'active' : ''}" onclick="setGlobalView('table')">Tablo</button>
+          </div>
+        </h2>
+        <div class="filter-row">
+          <input type="text" id="g-search" placeholder="Marka, kampanya, site veya boyut ara..." oninput="renderGlobalTable()" />
+          <select id="g-format" onchange="renderGlobalTable()"><option value="">Tüm Formatlar</option></select>
+          <select id="g-sector" onchange="renderGlobalTable()"><option value="">Tüm Sektörler</option></select>
+          <select id="g-brand" onchange="renderGlobalTable()"><option value="">Tüm Markalar</option></select>
+        </div>
+        <div id="globalResults"></div>
+      </div>
+    `;
+  }
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="summary-subnav">
+      <button class="subnav-btn ${activeSummarySection === 'brands' ? 'active' : ''}" onclick="selectSummarySection('brands')"><span>1. En Çok Görünen Markalar</span><span class="sn-cnt">${uniqueBrands}</span></button>
+      <button class="subnav-btn ${activeSummarySection === 'sectors' ? 'active' : ''}" onclick="selectSummarySection('sectors')"><span>2. Sektör Dağılımı</span><span class="sn-cnt">${sectors.length}</span></button>
+      <button class="subnav-btn ${activeSummarySection === 'visual' ? 'active' : ''}" onclick="selectSummarySection('visual')"><span>3. Görsel Bazlı Filtre</span><span class="sn-cnt">${ROWS.length}</span></button>
+    </div>
+
+    ${bodyHtml}
+  `;
+
+  if (activeSummarySection === 'visual') {
+    const fillSel = (id, key) => {
+      const sel = document.getElementById(id);
+      Array.from(new Set(ROWS.map(r => r[key]))).sort((a,b) => a.localeCompare(b, 'tr')).forEach(v => {
+        const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o);
+      });
+    };
+    fillSel('g-format', 'format'); fillSel('g-sector', 'sector'); fillSel('g-brand', 'brand');
+    if (pendingGlobalFilter) {
+      if (pendingGlobalFilter.type === 'sector') document.getElementById('g-sector').value = pendingGlobalFilter.value;
+      if (pendingGlobalFilter.type === 'brand') document.getElementById('g-brand').value = pendingGlobalFilter.value;
+      pendingGlobalFilter = null;
+    }
+    renderGlobalTable();
+  }
+}
+
+function setGlobalView(mode) {
+  globalViewMode = mode;
+  document.getElementById('vt-visual')?.classList.toggle('active', mode === 'visual');
+  document.getElementById('vt-table')?.classList.toggle('active', mode === 'table');
+  renderGlobalTable();
+}
+
+function renderGlobalTable() {
+  const q = (document.getElementById('g-search')?.value || '').trim().toLowerCase();
+  const fmt = document.getElementById('g-format')?.value || '';
+  const sec = document.getElementById('g-sector')?.value || '';
+  const br = document.getElementById('g-brand')?.value || '';
+  const list = ROWS.filter(r => (!fmt || r.format === fmt) && (!sec || r.sector === sec) && (!br || r.brand === br) && (!q || [r.site, r.format, r.platform, r.dimensions, r.brand, r.campaign].join(' ').toLowerCase().includes(q)));
+  const box = document.getElementById('globalResults');
+  if (!box) return;
+  if (list.length === 0) {
+    box.innerHTML = '<div class="center" style="padding:28px;color:#6b7280;">Eşleşen reklam bulunamadı.</div>';
+    return;
+  }
+
+  if (globalViewMode === 'table') {
+    box.innerHTML = '<div class="tbl-wrap"><table><thead><tr><th>Site</th><th>Format</th><th>Platform</th><th>Boyut</th><th>Marka</th><th>Sektör</th><th>Kampanya</th></tr></thead><tbody>' +
+      list.map(r => {
+        const gIdx = ROWS.indexOf(r);
+        return `<tr class="clickable-row" onclick="openLightboxByIdx(${gIdx})"><td>${favImg(r.domain, 'site-favicon-sm')}<b>${esc(r.site)}</b></td><td><span class="${fmtBadge(r.format)}">${esc(r.format)}</span></td><td>${esc(r.platform)}</td><td class="dims">${esc(r.dimensions)}</td><td>${brandFav(r.brand)}<b>${esc(r.brand)}</b></td><td>${secBadge(r.sector)}</td><td>${esc(r.campaign)}</td></tr>`;
+      }).join('') + '</tbody></table></div>';
+  } else {
+    // Visual Tangram mode — show up to 60 matching creatives (or all when filtered)
+    const shown = (q || fmt || sec || br) ? list : list.slice(0, 48);
+    box.innerHTML =
+      (!q && !fmt && !sec && !br && list.length > 48 ? '<div style="font-size:12px;color:#6b7280;margin-bottom:10px;">İlk 48 görsel gösteriliyor — belirli marka/sektör/format görmek için yukarıdan filtreleyin. Görsele tıklayarak hangi sitelerde yayında olduğunu görebilirsiniz.</div>' : '<div style="font-size:12px;color:#6b7280;margin-bottom:10px;">' + shown.length + ' eşleşen reklam görseli — büyütmek ve yayınlandığı tüm siteleri görmek için görsele tıklayın.</div>') +
+      '<div class="creative-feed">' +
+      shown.map(r => {
+        const gIdx = ROWS.indexOf(r);
+        const wMatch = String(r.dimensions || '').match(/^(\d+)x(\d+)/);
+        const natW = wMatch ? Math.min(1260, Math.max(200, parseInt(wMatch[1], 10))) : 340;
+        const sc = secColor(r.sector);
+        return `
+          <div class="creative-card" style="max-width:min(100%, ${natW}px);border-top:3px solid ${sc.bar};">
+            <div class="creative-card-head">
+              <div class="creative-head-top">
+                <span class="creative-brand">${brandFav(r.brand)}${esc(r.brand)}</span>
+                <span class="creative-meta">${esc(r.site)} · ${esc(r.dimensions)}</span>
+              </div>
+              <div class="creative-campaign">${esc(r.campaign)}</div>
+            </div>
+            ${r.imgSrc ? `<div class="creative-img-wrap"><img src="${esc(r.imgSrc)}" alt="${esc(r.brand)}" loading="lazy" onclick="openLightboxByIdx(${gIdx})" /></div>` : '<div style="text-align:center;color:#9ca3af;padding:14px;font-size:12px;">VAST ağ kaydı</div>'}
+          </div>
+        `;
+      }).join('') + '</div>';
+  }
+}
+
+function renderSiteView(siteName) {
+  const s = SITES.find(x => x.site === siteName);
+  const list = ROWS.filter(r => r.site === siteName);
+  if (!s) return;
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="section-card">
+      <div class="section-title">
+        <div>${favImg(s.domain, 'site-favicon-lg')}<span style="font-size:21px;vertical-align:middle;">${esc(s.site)}</span><a href="${esc(s.url)}" target="_blank" rel="noopener" style="font-size:13px;color:var(--primary);margin-left:8px;text-decoration:none;vertical-align:middle;">${esc(s.domain)} ↗</a></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="badge b-gray">Tarih: ${esc(REPORT_DATE)} · Saat: ${esc(s.scanTime)}</span>
+          <span class="badge b-blue">Direkt Reklam: ${list.length}</span>
+          <span class="badge b-gray">Elenen Google/Prog.: ${s.filteredGoogle}</span>
+        </div>
+      </div>
+      ${list.length === 0 ? `<div style="padding:36px 20px;text-align:center;color:var(--muted);">Bu kontrol saatinde (${esc(s.scanTime)}) <b>${esc(s.site)}</b> üzerinde doğrudan satış reklamı tespit edilmedi.</div>` : `
+        <div class="tbl-wrap desk-site-tbl"><table><thead><tr><th class="center">#</th><th>Reklam Formatı</th><th>Platform</th><th>Boyutlar</th><th>Marka Adı</th><th>Sektör</th><th>Kampanya Adı</th></tr></thead><tbody>
+          ${list.map((r, i) => `<tr class="clickable-row" onclick="document.getElementById('card-${i}')?.scrollIntoView({behavior:'smooth',block:'center'})"><td class="center">${i + 1}</td><td><span class="${fmtBadge(r.format)}">${esc(r.format)}</span></td><td><span class="badge b-gray">${esc(r.platform)}</span></td><td class="dims">${esc(r.dimensions)}</td><td>${brandFav(r.brand)}<b>${esc(r.brand)}</b></td><td>${secBadge(r.sector)}</td><td>${esc(r.campaign)}</td></tr>`).join('')}
+        </tbody></table></div>
+        <details class="mob-site-acc">
+          <summary>Özet Listeyi Göster (${list.length} Reklam)</summary>
+          <div class="tbl-wrap"><table class="tbl-site-mob"><thead><tr><th>Marka Adı</th><th>Kampanya</th></tr></thead><tbody>
+            ${list.map((r, i) => `<tr class="clickable-row" onclick="document.getElementById('card-${i}')?.scrollIntoView({behavior:'smooth',block:'center'})"><td>${brandFav(r.brand)}<b>${esc(r.brand)}</b></td><td>${esc(r.campaign)}</td></tr>`).join('')}
+          </tbody></table></div>
+        </details>
+      `}
+    </div>
+    ${list.length > 0 ? `
+      <div class="creative-feed">
+        ${list.map((r, i) => {
+          const gIdx = ROWS.indexOf(r);
+          const wMatch = String(r.dimensions || '').match(/^(\d+)x(\d+)/);
+          const natW = wMatch ? Math.min(1260, Math.max(180, parseInt(wMatch[1], 10))) : 360;
+          const sc = secColor(r.sector);
+          return `
+          <div class="creative-card" id="card-${i}" style="max-width:min(100%, ${natW}px);border-top:3px solid ${sc.bar};">
+            <div class="creative-card-head">
+              <div class="creative-head-top">
+                <span class="creative-brand">${i + 1}. ${brandFav(r.brand)}${esc(r.brand)}</span>
+                <span class="creative-meta">${esc(r.format)} · ${esc(r.dimensions)}</span>
+              </div>
+              <div class="creative-campaign">${esc(r.campaign)} <span style="color:#9ca3af;">(${esc(r.platform)})</span></div>
+            </div>
+            ${r.imgSrc ? `<div class="creative-img-wrap"><img src="${esc(r.imgSrc)}" alt="${esc(r.brand)}" loading="lazy" onclick="openLightboxByIdx(${gIdx})" /></div>` : '<div style="text-align:center;color:#9ca3af;padding:14px;font-size:12px;">VAST ağ kaydı</div>'}
+          </div>
+        `; }).join('')}
+      </div>
+    ` : ''}
+  `;
+}
+
+function openLightboxByIdx(idx) {
+  const r = ROWS[idx];
+  if (!r || !r.imgSrc) return;
+  document.getElementById('lbImg').src = r.imgSrc;
+  document.getElementById('lbTitle').innerHTML = esc(r.brand) + ' — ' + esc(r.campaign) + ' ' + secBadge(r.sector);
+  document.getElementById('lbSub').textContent = r.site + ' · ' + r.format + ' · ' + r.platform + ' · ' + r.dimensions + ' · Saat: ' + r.scanTime;
+
+  // Find all sites running the EXACT same campaign (brand + campaign)
+  const sameCampaign = ROWS.filter(x => x.brand === r.brand && x.campaign === r.campaign);
+  const sameBrandOther = ROWS.filter(x => x.brand === r.brand && x.campaign !== r.campaign);
+
+  // Deduplicate sites for same campaign
+  const campSites = [];
+  const seenCamp = new Set();
+  sameCampaign.forEach(x => {
+    const k = x.site + '|' + x.format;
+    if (!seenCamp.has(k)) { seenCamp.add(k); campSites.push(x); }
+  });
+
+  const brandOnlySites = Array.from(new Set(sameBrandOther.map(x => x.site)));
+
+  let matchHtml = '<div class="lightbox-matches-title">Bu Kampanya Yayında Olduğu Siteler (' + new Set(sameCampaign.map(x => x.site)).size + ' Site · ' + sameCampaign.length + ' Yerleşim)</div>';
+  matchHtml += '<div class="match-chips">' + campSites.map(x =>
+    `<button class="match-chip" onclick="closeLightbox();selectTab('${esc(x.site)}')">${favImg(x.domain, 'site-favicon-sm')}<span>${esc(x.site)}</span><span class="m-sub">${esc(x.format)} · ${esc(x.dimensions)}</span></button>`
+  ).join('') + '</div>';
+
+  if (brandOnlySites.length > 0) {
+    matchHtml += '<div class="lightbox-matches-title" style="margin-top:12px;">' + esc(r.brand) + ' Markasının Diğer Kampanyalarının Görüldüğü Siteler (' + brandOnlySites.length + ' Site)</div>';
+    matchHtml += '<div class="match-chips">' + brandOnlySites.map(siteName => {
+      const sObj = SITES.find(s => s.site === siteName);
+      return `<button class="match-chip" onclick="closeLightbox();selectTab('${esc(siteName)}')">${sObj ? favImg(sObj.domain, 'site-favicon-sm') : ''}<span>${esc(siteName)}</span></button>`;
+    }).join('') + '</div>';
+  }
+
+  document.getElementById('lbMatches').innerHTML = matchHtml;
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() { document.getElementById('lightbox').classList.remove('open'); }
+
+function exportCSV() {
+  const headers = ['Tarih','Kontrol Saati','Site','Reklam Formatı','Platform','Boyutlar','Marka Adı','Sektör','Kampanya Adı'];
+  const list = activeTab === '__SUMMARY__' ? ROWS : ROWS.filter(r => r.site === activeTab);
+  const lines = [headers.join(';')];
+  list.forEach(r => lines.push([REPORT_DATE, r.scanTime, r.site, r.format, r.platform, r.dimensions, r.brand, r.sector, r.campaign].map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(';')));
+  const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tv100_rekabet_raporu_2026-12-28.csv'; a.click();
+}
+
+renderNav();
+renderSummary();
+</script>
+</body>
+</html>

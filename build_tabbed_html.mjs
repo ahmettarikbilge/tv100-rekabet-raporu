@@ -311,15 +311,15 @@ for (const sObj of sitesOrder) {
   siteSummaries.push({ site: sObj.name, domain: domainSlug, url: sObj.url, own: Boolean(sObj.own), scanTime, filteredGoogle });
 }
 
-// Verified direct/pre-roll items from today
-const verifiedToday = [
+// Verified direct/pre-roll items from 2026-12-25 only
+const verifiedToday = dateSlug === '2026-12-25' ? [
   { site: 'Habertürk', domain: 'haberturk.com', scanTime: '11:49', format: 'Video Pre-roll', platform: 'Desktop – Video', dimensions: '640x480 (25 sn)', brand: 'Albayrak Tasarruf Finansman', sector: 'Tasarruf Finansman', campaign: 'Birgül & Erdem Şanlı Tasarruf Finansman Reklam Filmi', creativeRelPath: 'reports/haberturk.com/preroll/video2_frame_3.png' },
   { site: 'Habertürk', domain: 'haberturk.com', scanTime: '11:34', format: 'Pop-up / Interstitial', platform: 'Desktop – Haber Detay', dimensions: '800x600', brand: 'Fuzul Ev', sector: 'Tasarruf Finansman', campaign: 'Şimdi Dilediğiniz Fırsatla Kendi Aracınızla Yola Çıkmanın Vakti!', creativeRelPath: 'reports/haberturk.com/desktop_haber_detay_video_play.png' },
   { site: 'Habertürk', domain: 'haberturk.com', scanTime: '11:34', format: 'Menü Sponsorluğu', platform: 'Desktop – Anasayfa', dimensions: 'Özel (Header)', brand: 'Etstur', sector: 'Turizm & Havacılık', campaign: 'etstur Gastro Menü Sponsorluğu', creativeRelPath: 'reports/haberturk.com/desktop_anasayfa_top.png' },
   { site: 'Habertürk', domain: 'haberturk.com', scanTime: '11:34', format: 'Mobil Banner', platform: 'Mobil – Anasayfa', dimensions: '320x100', brand: 'Garanti BBVA', sector: 'Bankacılık & Finans', campaign: 'Paracard Bonus Sanal\'la', creativeRelPath: 'reports/haberturk.com/mobil_anasayfa_top.png' },
   { site: 'Haber Global', domain: 'haberglobal.com', scanTime: '11:49', format: 'Video Pre-roll', platform: 'Desktop – Video', dimensions: 'Video (21 sn, VAST)', brand: 'Eminevim', sector: 'Tasarruf Finansman', campaign: 'Ev Almanın En Kolay Yolu (eminevim.com)', creativeRelPath: 'reports/haberglobal.com/creatives/desktop_anasayfa_03_kare_banner_mpu_300x250.png' },
   { site: 'Haber Global', domain: 'haberglobal.com', scanTime: '11:40', format: 'Mobil Video Masthead', platform: 'Mobil – Anasayfa', dimensions: '320x100', brand: 'Binance', sector: 'Kripto & Fintech', campaign: 'Scammers are getting smarter / 310M+', creativeRelPath: 'reports/haberglobal.com/creatives/mobil_anasayfa_01_masthead_390x121.png' }
-];
+] : [];
 for (const v of verifiedToday) {
   if (!v.creativeRelPath || fs.existsSync(path.resolve(v.creativeRelPath))) addRow(v);
 }
