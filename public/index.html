@@ -1230,11 +1230,10 @@ async function exportExcel() {
     let imgFullUrl = '';
     if (r.imgSrc) {
       try {
-        imgFullUrl = location.protocol.startsWith('http')
-          ? new URL(r.imgSrc, location.href).href
-          : ('https://tv100.ahmettarikbilge.com/' + r.imgSrc.replace(/^/+/, ''));
+        const baseHref = location.protocol.startsWith('http') ? location.href : 'https://tv100.ahmettarikbilge.com/';
+        imgFullUrl = new URL(r.imgSrc, baseHref).href;
       } catch {
-        imgFullUrl = 'https://tv100.ahmettarikbilge.com/' + r.imgSrc.replace(/^/+/, '');
+        imgFullUrl = 'https://tv100.ahmettarikbilge.com/' + r.imgSrc.split('/').filter(Boolean).join('/');
       }
     }
     const row = ws.addRow({
