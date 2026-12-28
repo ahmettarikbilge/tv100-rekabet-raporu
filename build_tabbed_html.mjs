@@ -1273,6 +1273,43 @@ function setGlobalView(mode) {
   renderGlobalTable();
 }
 
+function groupByCampaign(rows) {
+  const map = new Map();
+  rows.forEach((r, localIdx) => {
+    const key = (r.brand || '').toLowerCase() + '||' + (r.campaign || '').toLowerCase();
+    if (!map.has(key)) {
+      map.set(key, {
+        brand: r.brand,
+        campaign: r.campaign,
+        sector: r.sector,
+        firstLocalIdx: localIdx,
+        firstGlobalIdx: ROWS.indexOf(r),
+        sites: new Set(),
+        placements: [],
+        seenPlacements: new Set(),
+        count: 0
+      });
+    }
+    const g = map.get(key);
+    g.count++;
+    g.sites.add(r.site);
+    const pKey = r.format + '|' + r.platform + '|' + r.dimensions;
+    if (!g.seenPlacements.has(pKey)) {
+      g.seenPlacements.add(pKey);
+      g.placements.push({ format: r.format, platform: r.platform, dimensions: r.dimensions });
+    }
+  });
+  return Array.from(map.values()).sort((a, b) => b.count - a.count || a.brand.localeCompare(b.brand, 'tr'));
+}
+
+function renderPlacementsCell(placements) {
+  return '<div style="display:flex;flex-wrap:wrap;gap:4px;">' + placements.map(p =>
+    '<span class="badge b-gray" style="font-size:10.5px;font-weight:500;">' +
+    '<b>' + esc(p.format) + '</b> · ' + esc(p.platform) + ' · <span class="dims">' + esc(p.dimensions) + '</span>' +
+    '</span>'
+  ).join('') + '</div>';
+}
+
 function renderGlobalTable() {
   const q = (document.getElementById('g-search')?.value || '').trim().toLowerCase();
   const fmt = document.getElementById('g-format')?.value || '';
@@ -1287,11 +1324,11 @@ function renderGlobalTable() {
   }
 
   if (globalViewMode === 'table') {
-    box.innerHTML = '<div class="tbl-wrap"><table><thead><tr><th>Site</th><th>Format</th><th>Platform</th><th>Boyut</th><th>Marka</th><th>Sektör</th><th>Kampanya</th></tr></thead><tbody>' +
-      list.map(r => {
-        const gIdx = ROWS.indexOf(r);
-        return \`<tr class="clickable-row" onclick="openLightboxByIdx(\${gIdx})"><td>\${favImg(r.domain, 'site-favicon-sm')}<b>\${esc(r.site)}</b></td><td><span class="\${fmtBadge(r.format)}">\${esc(r.format)}</span></td><td>\${esc(r.platform)}</td><td class="dims">\${esc(r.dimensions)}</td><td>\${brandFav(r.brand)}<b>\${esc(r.brand)}</b></td><td>\${secBadge(r.sector)}</td><td>\${esc(r.campaign)}</td></tr>\`;
-      }).join('') + '</tbody></table></div>';
+    const grouped = groupByCampaign(list);
+    box.innerHTML = '<div class="tbl-wrap"><table><thead><tr><th class="center">#</th><th>Marka Adı</th><th>Kampanya Adı</th><th>Sektör</th><th>Yayınlandığı Siteler</th><th>Format · Platform · Boyut</th></tr></thead><tbody>' +
+      grouped.map((g, i) =>
+        \`<tr class="clickable-row" onclick="openLightboxByIdx(\${g.firstGlobalIdx})"><td class="center">\${i + 1}</td><td>\${brandFav(g.brand)}<b>\${esc(g.brand)}</b></td><td>\${esc(g.campaign)}</td><td>\${secBadge(g.sector)}</td><td>\${esc(Array.from(g.sites).join(', '))}</td><td>\${renderPlacementsCell(g.placements)}</td></tr>\`
+      ).join('') + '</tbody></table></div>';
   } else {
     // Visual Tangram mode — show up to 60 matching creatives (or all when filtered)
     const shown = (q || fmt || sec || br) ? list : list.slice(0, 48);
@@ -1323,6 +1360,7 @@ function renderSiteView(siteName) {
   const s = SITES.find(x => x.site === siteName);
   const list = ROWS.filter(r => r.site === siteName);
   if (!s) return;
+  const grouped = groupByCampaign(list);
 
   document.getElementById('mainContent').innerHTML = \`
     <div class="section-card">
@@ -1330,18 +1368,18 @@ function renderSiteView(siteName) {
         <div>\${favImg(s.domain, 'site-favicon-lg')}<span style="font-size:21px;vertical-align:middle;">\${esc(s.site)}</span><a href="\${esc(s.url)}" target="_blank" rel="noopener" style="font-size:13px;color:var(--primary);margin-left:8px;text-decoration:none;vertical-align:middle;">\${esc(s.domain)} ↗</a></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <span class="badge b-gray">Tarih: \${esc(REPORT_DATE)} · Saat: \${esc(s.scanTime)}</span>
-          <span class="badge b-blue">Direkt Reklam: \${list.length}</span>
+          <span class="badge b-blue">\${grouped.length} Kampanya · \${list.length} Yerleşim</span>
           <span class="badge b-gray">Elenen Google/Prog.: \${s.filteredGoogle}</span>
         </div>
       </div>
       \${list.length === 0 ? \`<div style="padding:36px 20px;text-align:center;color:var(--muted);">Bu kontrol saatinde (\${esc(s.scanTime)}) <b>\${esc(s.site)}</b> üzerinde doğrudan satış reklamı tespit edilmedi.</div>\` : \`
-        <div class="tbl-wrap desk-site-tbl"><table><thead><tr><th class="center">#</th><th>Reklam Formatı</th><th>Platform</th><th>Boyutlar</th><th>Marka Adı</th><th>Sektör</th><th>Kampanya Adı</th></tr></thead><tbody>
-          \${list.map((r, i) => \`<tr class="clickable-row" onclick="document.getElementById('card-\${i}')?.scrollIntoView({behavior:'smooth',block:'center'})"><td class="center">\${i + 1}</td><td><span class="\${fmtBadge(r.format)}">\${esc(r.format)}</span></td><td><span class="badge b-gray">\${esc(r.platform)}</span></td><td class="dims">\${esc(r.dimensions)}</td><td>\${brandFav(r.brand)}<b>\${esc(r.brand)}</b></td><td>\${secBadge(r.sector)}</td><td>\${esc(r.campaign)}</td></tr>\`).join('')}
+        <div class="tbl-wrap desk-site-tbl"><table><thead><tr><th class="center">#</th><th>Marka Adı</th><th>Kampanya Adı</th><th>Sektör</th><th>Format · Platform · Boyut</th></tr></thead><tbody>
+          \${grouped.map((g, i) => \`<tr class="clickable-row" onclick="document.getElementById('card-\${g.firstLocalIdx}')?.scrollIntoView({behavior:'smooth',block:'center'})"><td class="center">\${i + 1}</td><td>\${brandFav(g.brand)}<b>\${esc(g.brand)}</b></td><td>\${esc(g.campaign)}</td><td>\${secBadge(g.sector)}</td><td>\${renderPlacementsCell(g.placements)}</td></tr>\`).join('')}
         </tbody></table></div>
         <details class="mob-site-acc">
-          <summary>Özet Listeyi Göster (\${list.length} Reklam)</summary>
+          <summary>Özet Listeyi Göster (\${grouped.length} Kampanya)</summary>
           <div class="tbl-wrap"><table class="tbl-site-mob"><thead><tr><th>Marka Adı</th><th>Kampanya</th></tr></thead><tbody>
-            \${list.map((r, i) => \`<tr class="clickable-row" onclick="document.getElementById('card-\${i}')?.scrollIntoView({behavior:'smooth',block:'center'})"><td>\${brandFav(r.brand)}<b>\${esc(r.brand)}</b></td><td>\${esc(r.campaign)}</td></tr>\`).join('')}
+            \${grouped.map((g) => \`<tr class="clickable-row" onclick="document.getElementById('card-\${g.firstLocalIdx}')?.scrollIntoView({behavior:'smooth',block:'center'})"><td>\${brandFav(g.brand)}<b>\${esc(g.brand)}</b></td><td>\${esc(g.campaign)}</td></tr>\`).join('')}
           </tbody></table></div>
         </details>
       \`}
