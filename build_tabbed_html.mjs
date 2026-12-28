@@ -470,13 +470,32 @@ async function hasGoogleAdChoices(imgPath) {
         if (cyan >= 14 && cyan <= 95 && white >= 110) return true;
       }
     }
+    // 3. Check extreme top-right 38x20 for grayscale Criteo/AdX [i] [x] on pure white/light-gray corner
+    const gw = Math.min(38, meta.width), gh = Math.min(20, meta.height);
+    const { data: gData } = await img.clone().extract({ left: meta.width - gw, top: 0, width: gw, height: gh }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    let gWhite = 0, gLeftDark = 0, gRightDark = 0;
+    for (let y = 0; y < gh; y++) {
+      for (let x = 0; x < gw; x++) {
+        const i = (y * gw + x) * 4;
+        const r = gData[i], g = gData[i + 1], b = gData[i + 2];
+        const neutral = Math.abs(r - g) < 16 && Math.abs(g - b) < 16;
+        if (neutral && r > 225) gWhite++;
+        else if (neutral && r < 145) {
+          if (x < gw / 2) gLeftDark++;
+          else gRightDark++;
+        }
+      }
+    }
+    if (gWhite >= 440 && gLeftDark >= 16 && gLeftDark <= 90 && gRightDark >= 12 && gRightDark <= 80) return true;
+
     return false;
   } catch {
     return false;
   }
 }
 
-const NON_PREMIUM_BRAND_RE = /^(ignore_this_destination\.com|jlcpcb\.com|youtube\.com|contabo\.com|globalbasecombat|occasion|getyourguide|mignton)$/i;
+const NON_PREMIUM_BRAND_RE = /^(ignore_this_destination\.com|jlcpcb\.com|youtube\.com|contabo\.com|globalbasecombat|occasion|getyourguide|mington|mignton)$/i;
+const CRITEO_FEED_RE = /(?:TL\s*\d{3,}|€\s*\d{2,}\.\d{3}).*%\d{2}|%\d{2}.*(?:TL\s*\d{3,}|€\s*\d{2,}\.\d{3})|pasabahce\.com'a\s*özel.*kapat\s*x/i;
 
 // Filter out Google AdChoices creatives & convert remaining to compressed WebP
 const imgMap = new Map();
@@ -485,8 +504,9 @@ let seq = 0;
 const cleanRows = [];
 
 for (const r of allRows) {
-  if (NON_PREMIUM_BRAND_RE.test(r.brand || '')) {
-    googleAdChoicesRemoved.push(`${r.site} | ${r.brand} | ${r.format} (GDN/Junk)`);
+  const rOcr = r.creativeRelPath ? (ocrMap[r.creativeRelPath] || '') : '';
+  if (NON_PREMIUM_BRAND_RE.test(r.brand || '') || CRITEO_FEED_RE.test(rOcr)) {
+    googleAdChoicesRemoved.push(`${r.site} | ${r.brand} | ${r.format} (GDN/Criteo)`);
     const sSum = siteSummaries.find((s) => s.site === r.site);
     if (sSum) sSum.filteredGoogle = (sSum.filteredGoogle || 0) + 1;
     continue;
@@ -502,7 +522,8 @@ for (const r of allRows) {
       }
       if (!imgMap.has(r.creativeRelPath)) {
         const base = path.basename(srcAbs, path.extname(srcAbs));
-        const fname = `${String(++seq).padStart(3, '0')}_${r.domain}_${base}.webp`;
+        ++seq;
+        const fname = `${r.domain}_${base}.webp`;
         const destAbs = path.join(IMG_OUT_ABS, fname);
         try {
           if (!fs.existsSync(destAbs)) {
@@ -510,7 +531,7 @@ for (const r of allRows) {
           }
           imgMap.set(r.creativeRelPath, `/arsiv/${dateSlug}/gorseller/${fname}`);
         } catch {
-          const fallbackName = `${String(seq).padStart(3, '0')}_${r.domain}_${path.basename(srcAbs)}`;
+          const fallbackName = `${r.domain}_${path.basename(srcAbs)}`;
           fs.copyFileSync(srcAbs, path.join(IMG_OUT_ABS, fallbackName));
           imgMap.set(r.creativeRelPath, `/arsiv/${dateSlug}/gorseller/${fallbackName}`);
         }
