@@ -102,6 +102,21 @@ async function dismissPopups(page) {
       await page.waitForTimeout(250);
     }
   }
+  // Hide leftover fixed KVKK / cookie strips so they never cover bottom sticky ads
+  await page.evaluate(() => {
+    const sels = ['[class*="kvkk" i]', '[id*="kvkk" i]', '[class*="cookie" i]', '[id*="cookie" i]', '[class*="gdpr" i]', '[class*="consent" i]', '[class*="cerez" i]'];
+    for (const s of sels) {
+      document.querySelectorAll(s).forEach((el) => {
+        const st = getComputedStyle(el);
+        if (st.position === 'fixed' || st.position === 'sticky') {
+          const t = (el.innerText || '').toLowerCase();
+          if (/çerez|cerez|kvkk|kişisel verilerin|gizlilik politikas|cookie/i.test(t) && el.getBoundingClientRect().height < 260) {
+            el.style.setProperty('display', 'none', 'important');
+          }
+        }
+      });
+    }
+  }).catch(() => {});
 }
 
 async function scanPass(browser, creativesDir, state, url, passLabel, platformLabel, viewport, isMobile, triggerVideo = false) {
@@ -135,6 +150,7 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 });
   } catch (e) {
+    console.error(`  [GOTO HATA] ${passLabel} (${url}): ${e.message.split('\n')[0]}`);
     await context.close();
     return { links: { articles: [], videos: [] }, finalUrl: url, error: e.message };
   }
@@ -361,6 +377,39 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
       }
     }
 
+    // 2d. Fixed / Floating Bottom Sticky Bars, Corner Sticky Boxes, Floating Outstream Videos & Fullscreen Interstitials
+    const vh = window.innerHeight || 900;
+    const vw = window.innerWidth || 1440;
+    for (const el of document.querySelectorAll('div, section, aside, iframe, video')) {
+      const st = getComputedStyle(el);
+      if (st.position !== 'fixed' && st.position !== 'sticky') continue;
+      if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity || '1') < 0.2) continue;
+      if (el.closest('ins.adsbygoogle, header, nav')) continue;
+      const r = el.getBoundingClientRect();
+      const w = Math.round(r.width), h = Math.round(r.height);
+      if (w < 180 || h < 45 || r.bottom < 0 || r.top > vh) continue;
+      const t = (el.innerText || '').toLowerCase();
+      if (/çerez|cerez|kvkk|kişisel verilerin|bildirimlere izin/i.test(t) && t.length < 300) continue;
+      const hasMedia = el.tagName === 'IFRAME' || el.tagName === 'VIDEO' || Boolean(el.querySelector('video, iframe, img, canvas'));
+      if (!hasMedia) continue;
+      const hint = `${el.id || ''} ${el.className || ''}`.toLowerCase();
+      if (/google_ads_iframe|googlesyndication|safeframe/i.test(hint)) continue;
+
+      const nearBottom = r.bottom >= vh - 90 && r.top >= vh * 0.35;
+      const z = parseInt(st.zIndex || '0', 10) || 0;
+      const hasVideo = el.tagName === 'VIDEO' || Boolean(el.querySelector('video, iframe[src*="video"], iframe[src*="player"], iframe[src*="teads"], iframe[src*="primis"], iframe[src*="dailymotion"], iframe[src*="jwplatform"]'));
+
+      if (nearBottom && hasVideo && w >= 180 && w <= 560 && h >= 100 && h <= 380) {
+        register(el, { source: 'Direct/Floating-Video', forceFormat: 'Video Pre-roll' });
+      } else if (nearBottom && w >= 280 && h >= 45 && h <= 165) {
+        register(el, { source: 'Direct/Fixed-Sticky', forceFormat: 'Sticky Banner' });
+      } else if (nearBottom && (r.right >= vw - 80 || r.left <= 80) && w >= 200 && w <= 420 && h >= 150 && h <= 380) {
+        register(el, { source: 'Direct/Corner-Sticky', forceFormat: 'Sticky Banner' });
+      } else if (st.position === 'fixed' && z >= 50 && w >= 480 && h >= 320 && w <= vw && h <= vh) {
+        register(el, { source: 'Direct/Interstitial', forceFormat: 'Pop-up / Interstitial' });
+      }
+    }
+
     const host = location.hostname.replace(/^www\./, '');
     const allLinks = Array.from(document.querySelectorAll('a[href]'))
       .map((a) => a.href)
@@ -417,6 +466,67 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
       creativeRelPath: path.relative(process.cwd(), fpath),
       pageUrl: pageData.finalUrl
     });
+  }
+
+  // Real click-triggered interstitial check on Desktop Anasayfa Pass 1
+  if (passLabel === 'desk_home_r1' && pageData.links.articles.length > 0) {
+    try {
+      const targetHref = pageData.links.articles[0];
+      const targetPath = new URL(targetHref).pathname;
+      const linkLoc = page.locator(`a[href*="${targetPath.slice(0, 40)}"]`).first();
+      if (await linkLoc.isVisible({ timeout: 1000 }).catch(() => false)) {
+        await linkLoc.click({ timeout: 2500 }).catch(() => {});
+        await page.waitForTimeout(2400);
+        const inter = await page.evaluate(() => {
+          const vh = window.innerHeight || 900, vw = window.innerWidth || 1440;
+          let idx = 0;
+          for (const el of document.querySelectorAll('div, iframe, section')) {
+            const st = getComputedStyle(el);
+            if (st.position !== 'fixed') continue;
+            if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity || '1') < 0.2) continue;
+            const r = el.getBoundingClientRect();
+            const w = Math.round(r.width), h = Math.round(r.height);
+            const z = parseInt(st.zIndex || '0', 10) || 0;
+            if (w < 480 || h < 320 || z < 20) continue;
+            const hint = `${el.id || ''} ${el.className || ''} ${el.src || ''}`.toLowerCase();
+            if (/google_ads_iframe|googlesyndication|vignette|kvkk|cookie|gdpr|consent/i.test(hint)) continue;
+            if (el.tagName !== 'IFRAME' && !el.querySelector('img, iframe, video')) continue;
+            const t = (el.innerText || '').toLowerCase();
+            if (/çerez|kvkk|kişisel verilerin|bildirimlere izin/i.test(t) && t.length < 300) continue;
+            const marker = `db-inter-${++idx}`;
+            el.setAttribute('data-db-inter', marker);
+            return { marker, width: w, height: h };
+          }
+          return null;
+        }).catch(() => null);
+        if (inter) {
+          const fpath = path.join(creativesDir, `${passLabel}_click_interstitial_${inter.width}x${inter.height}.png`);
+          await page.locator(`[data-db-inter="${inter.marker}"]`).first().screenshot({ path: fpath, timeout: 3000 }).catch(() => {});
+          if (fs.existsSync(fpath) && fs.statSync(fpath).size > 4000) {
+            const hash = fileHash(fpath);
+            if (!state.seenHashes.has(hash)) {
+              state.seenHashes.add(hash);
+              state.ads.push({
+                pass: `${passLabel}_click`,
+                format: 'Pop-up / Interstitial',
+                platform: 'Desktop – Geçiş (Tıklama)',
+                dimensions: `${inter.width}x${inter.height}`,
+                adUnitPath: '',
+                lineItemId: null,
+                advertiserId: null,
+                source: 'Direct/Click-Interstitial',
+                linkHint: '',
+                textHint: '',
+                creativeRelPath: path.relative(process.cwd(), fpath),
+                pageUrl: page.url()
+              });
+            } else {
+              fs.unlinkSync(fpath);
+            }
+          }
+        }
+      }
+    } catch {}
   }
 
   await context.close();
@@ -495,8 +605,14 @@ async function deepScanOneSite(browser, siteObj) {
   console.log(`[BİTTİ] ${siteObj.name} (${endTime.toLocaleTimeString('tr-TR')}): ${state.ads.length} benzersiz aday | ${state.filteredGoogleCount} Google/prog. elendi`);
 }
 
+const onlyArg = process.argv.find((a) => a.startsWith('--only='));
+const onlyFilter = onlyArg ? onlyArg.slice(7).split(',').map((s) => s.trim().toLowerCase()).filter(Boolean) : null;
+const activeSites = onlyFilter
+  ? sites.filter((s) => onlyFilter.some((f) => s.url.toLowerCase().includes(f) || s.name.toLowerCase().includes(f)))
+  : sites;
+
 async function main() {
-  console.log(`=== 28 SİTE DERİN ÇOKLU-ROTASYON TARAMA BAŞLIYOR (Paralellik: ${CONCURRENCY}) ===`);
+  console.log(`=== ${activeSites.length} SİTE DERİN ÇOKLU-ROTASYON TARAMA BAŞLIYOR (Paralellik: ${CONCURRENCY}) ===`);
   const browser = await chromium.launch({
     ...(CHROME_PATH ? { executablePath: CHROME_PATH } : { channel: 'chrome' }),
     headless: true,
@@ -512,20 +628,20 @@ async function main() {
   try {
     let cursor = 0;
     async function worker() {
-      while (cursor < sites.length) {
+      while (cursor < activeSites.length) {
         const idx = cursor++;
         try {
-          await deepScanOneSite(browser, sites[idx]);
+          await deepScanOneSite(browser, activeSites[idx]);
         } catch (e) {
-          console.error(`[HATA] ${sites[idx].name}:`, e.message);
+          console.error(`[HATA] ${activeSites[idx].name}:`, e.message);
         }
       }
     }
-    await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()));
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, activeSites.length) }, () => worker()));
   } finally {
     await browser.close();
   }
-  console.log('\n=== TÜM 28 SİTE DERİN TARAMA TAMAMLANDI ===');
+  console.log(`\n=== TÜM ${activeSites.length} SİTE DERİN TARAMA TAMAMLANDI ===`);
 }
 
 main().catch((err) => {

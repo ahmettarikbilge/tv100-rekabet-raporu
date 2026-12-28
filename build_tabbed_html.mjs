@@ -17,10 +17,11 @@ fs.mkdirSync(IMG_OUT_ABS, { recursive: true });
 // robots.txt (keep out of search engines while publicly viewable via direct link)
 fs.writeFileSync(path.join(PUBLIC_DIR, 'robots.txt'), 'User-agent: *\nDisallow: /\n', 'utf-8');
 
-const NOISE_REGEX = /tüm çerezleri kabul|çerez ayarlarına git|çerez politikası|cerez\(cookie\)|gerez politikas|gerezlerle ilgili|kvkk ve gdpr|google'da takip edin|tercih edilen kaynaklar|bildirimlere izin ver|size bildirim göndermek|daha\s*\|\s*sonra\s*\|\s*izin|engelle\s*\|\s*izin\s*ver|nadirgold|rgold 22|siteye git|occasion|oscasioon|tchibo|honor x9e|semrush|ilaçsız yaşam|üm[iı]t akta[sş]|troy \*|festive stay|golden horn|amazon dan alin|google news|visit site|fxpro|sponsorlu i[çg]erik|sponsortu i|rmod|carle small|carle uzanmali|jlcpcb|yer ayirtin|google cloud|festo|epi[ck]ooler|solingen|wexta|habertürk app|\|\s*(?:ad|d)\s*[:⋮]\s*\||\bad\s*[:⋮]\s*\|/i;
+const NOISE_REGEX = /tüm çerezleri kabul|çerez ayarlarına git|çerez politikası|cerez\(cookie\)|kvkk ve gdpr|google'da takip edin|tercih edilen kaynaklar|bildirimlere izin ver|size bildirim göndermek|daha\s*\|\s*sonra\s*\|\s*izin|engelle\s*\|\s*izin\s*ver|google news|visit site|sponsorlu i[çg]erik|sponsortu i|jlcpcb|habertürk app|haberler\.com\s*\|\s*medya\s*akademi|e-gazete\s*bir\s*t[iı]k|\|\s*(?:ad|d)\s*[:⋮]\s*\||\bad\s*[:⋮]\s*\|/i;
 
 const BRAND_RULES = [
   { regex: /garanti\s*bbv|guranti\s*be|tami\s*(fiziki\s*)?pos|paracard\s*bonus|miles&smiles.*garanti|iphone\s*kirala/i, brand: 'Garanti BBVA', sector: 'Bankacılık & Finans' },
+  { regex: /ziraat\s*banka|bankkart/i, brand: 'Ziraat Bankası', sector: 'Bankacılık & Finans' },
   { regex: /türkiye\s*hayat\s*emekl|turkiye\s*hayat\s*emekl/i, brand: 'Türkiye Hayat Emeklilik', sector: 'Sigorta & BES' },
   { regex: /anadolu\s*hayat/i, brand: 'Anadolu Hayat Emeklilik', sector: 'Sigorta & BES' },
   { regex: /kat[iı]l[iı]m\s*emekl|atilim\s*emekl|erken\s*bes/i, brand: 'Katılım Emeklilik', sector: 'Sigorta & BES' },
@@ -39,8 +40,11 @@ const BRAND_RULES = [
   { regex: /denizbank|enizbank/i, brand: 'DenizBank', sector: 'Bankacılık & Finans' },
   { regex: /\bqnb\b|qnbcard|anbcard|\bonb\b.*miles/i, brand: 'QNB', sector: 'Bankacılık & Finans' },
   { regex: /fibabanka|kiraz\s*hesap/i, brand: 'Fibabanka', sector: 'Bankacılık & Finans' },
+  { regex: /odeabank/i, brand: 'Odeabank', sector: 'Bankacılık & Finans' },
   { regex: /\bing\b|ing'li|ing\s*mobil/i, brand: 'ING', sector: 'Bankacılık & Finans' },
-  { regex: /enpara/i, brand: 'Enpara.com', sector: 'Bankacılık & Finans' },
+  { regex: /enpara|en\s*\|\s*eny\s*\|\s*para|en\s*para\s*bank/i, brand: 'Enpara.com', sector: 'Bankacılık & Finans' },
+  { regex: /papara/i, brand: 'Papara', sector: 'Kripto & Fintech' },
+  { regex: /\bmidas\b/i, brand: 'Midas', sector: 'Kripto & Fintech' },
   { regex: /emaa\s*blue/i, brand: 'Emaa Blue Portföy', sector: 'Bankacılık & Finans' },
   { regex: /paytr/i, brand: 'PayTR', sector: 'Bankacılık & Finans' },
   { regex: /merkezi\s*kay[iı]t/i, brand: 'Merkezi Kayıt İstanbul (MKK)', sector: 'Bankacılık & Finans' },
@@ -51,46 +55,81 @@ const BRAND_RULES = [
   { regex: /ko[çc]\s*toplulu|koc\s*toplulu|oc\s*toplulu|noc\s*torlulu|vuhbi\s*ko|okuldan\s*ögren/i, brand: 'Koç Topluluğu (100. Yıl)', sector: 'Holding & Kurumsal' },
   { regex: /turkish\s*airlines|tk\s*asistan|official\s*store/i, brand: 'Türk Hava Yolları (THY)', sector: 'Turizm & Havacılık' },
   { regex: /\bajet\b/i, brand: 'AJet', sector: 'Turizm & Havacılık' },
+  { regex: /pegasus|flypgs/i, brand: 'Pegasus', sector: 'Turizm & Havacılık' },
+  { regex: /sunexpress/i, brand: 'SunExpress', sector: 'Turizm & Havacılık' },
   { regex: /etstur|ets'des|bu\s*yaz\s*da\s*ets|erken\s*al.*az\s*öde/i, brand: 'Etstur', sector: 'Turizm & Havacılık' },
   { regex: /turkcell|turkeell|turicell|luracell|superonline|superfiber|ilk\s*2\s*ay\s*ücretsiz.*950/i, brand: 'Turkcell Superonline', sector: 'Telekomünikasyon' },
   { regex: /t[üu]rk\s*telekom|playstore\.com|operat[öo]r.*mobil\s*[öo]deme|en\s*prestijli\s*numarasi\s*444/i, brand: 'Türk Telekom', sector: 'Telekomünikasyon' },
+  { regex: /vodafone/i, brand: 'Vodafone', sector: 'Telekomünikasyon' },
   { regex: /emlak\s*konut|prakkonut|drakkonut|draknonut|praknonut|enlak\s*konut|hayalinizdeki\s*eve.*ilk\s*adim/i, brand: 'Emlak Konut', sector: 'Gayrimenkul & AVM' },
   { regex: /i[sş][iı]l\s*i[sş][iı]l|jsil\s*isil|istanbul\s*al[iı][sş]veri[sş]\s*merkezi/i, brand: 'İstanbul Alışveriş Merkezi (İFM)', sector: 'Gayrimenkul & AVM' },
   { regex: /folkart/i, brand: 'Folkart', sector: 'Gayrimenkul & AVM' },
   { regex: /oliville|wyndham.*art[iı]\s*m[üu]lk/i, brand: 'Oliville / Wyndham (Artı Mülk)', sector: 'Gayrimenkul & AVM' },
   { regex: /albert\s*genau|alberigenau/i, brand: 'Albert Genau', sector: 'Yapı & Ev' },
   { regex: /casper|caspe\b|excalibur|nirvana\s*s100/i, brand: 'Casper', sector: 'Teknoloji & Elektronik' },
+  { regex: /teknosa|\bpreo\b/i, brand: 'Teknosa / Preo', sector: 'Teknoloji & Elektronik' },
+  { regex: /grundig/i, brand: 'Grundig', sector: 'Teknoloji & Elektronik' },
+  { regex: /ar[çc]elik/i, brand: 'Arçelik', sector: 'Teknoloji & Elektronik' },
+  { regex: /\bbeko\b/i, brand: 'Beko', sector: 'Teknoloji & Elektronik' },
+  { regex: /vestel/i, brand: 'Vestel', sector: 'Teknoloji & Elektronik' },
+  { regex: /samsung/i, brand: 'Samsung', sector: 'Teknoloji & Elektronik' },
+  { regex: /mediamarkt/i, brand: 'MediaMarkt', sector: 'Teknoloji & Elektronik' },
+  { regex: /dyson/i, brand: 'Dyson', sector: 'Teknoloji & Elektronik' },
+  { regex: /philips/i, brand: 'Philips', sector: 'Teknoloji & Elektronik' },
+  { regex: /bosch/i, brand: 'Bosch', sector: 'Teknoloji & Elektronik' },
+  { regex: /siemens/i, brand: 'Siemens', sector: 'Teknoloji & Elektronik' },
   { regex: /miele/i, brand: 'Miele', sector: 'Teknoloji & Elektronik' },
   { regex: /iphone\s*degis\s*tokus|eski\s*cihaz\s*bedeline/i, brand: 'Apple Yetkili Satıcı (iPhone Değiş Tokuş)', sector: 'Teknoloji & Elektronik' },
   { regex: /mercedes-benz|e-class.*rafine/i, brand: 'Mercedes-Benz', sector: 'Otomotiv & Akaryakıt' },
   { regex: /porsche/i, brand: 'Porsche', sector: 'Otomotiv & Akaryakıt' },
   { regex: /volvo/i, brand: 'Volvo', sector: 'Otomotiv & Akaryakıt' },
-  { regex: /audi\s*a3/i, brand: 'Audi', sector: 'Otomotiv & Akaryakıt' },
-  { regex: /yeni\s*t-roc/i, brand: 'Volkswagen', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /audi\s*a3|\baudi\b/i, brand: 'Audi', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /yeni\s*t-roc|volkswagen/i, brand: 'Volkswagen', sector: 'Otomotiv & Akaryakıt' },
   { regex: /jeep\.?\s*compass/i, brand: 'Jeep', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /\btogg\b/i, brand: 'Togg', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /chery/i, brand: 'Chery', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /\bbyd\b/i, brand: 'BYD', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /toyota/i, brand: 'Toyota', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /hyundai/i, brand: 'Hyundai', sector: 'Otomotiv & Akaryakıt' },
   { regex: /alpine\s*a290/i, brand: 'Alpine (Renault)', sector: 'Otomotiv & Akaryakıt' },
   { regex: /2plan|suv\s*aracini\s*aninda\s*sat/i, brand: '2Plan', sector: 'Otomotiv & Akaryakıt' },
   { regex: /carvak/i, brand: 'Carvak', sector: 'Otomotiv & Akaryakıt' },
   { regex: /petlas/i, brand: 'Petlas', sector: 'Otomotiv & Akaryakıt' },
   { regex: /castrol/i, brand: 'Castrol', sector: 'Otomotiv & Akaryakıt' },
-  { regex: /opet|fasty/i, brand: 'Opet', sector: 'Otomotiv & Akaryakıt' },
+  { regex: /opet|opetite|fasty/i, brand: 'Opet', sector: 'Otomotiv & Akaryakıt' },
   { regex: /trendyol/i, brand: 'Trendyol', sector: 'E-Ticaret & Perakende' },
+  { regex: /hepsiburada/i, brand: 'Hepsiburada', sector: 'E-Ticaret & Perakende' },
+  { regex: /amazon\.com\.tr|amazon\s*dan\s*al/i, brand: 'Amazon', sector: 'E-Ticaret & Perakende' },
   { regex: /ptt\s*\|\s*avm|pttavm/i, brand: 'PttAVM', sector: 'E-Ticaret & Perakende' },
-  { regex: /\bb[iìí]m\b.*kalbimde|kolbimde\s*benim/i, brand: 'BİM', sector: 'E-Ticaret & Perakende' },
+  { regex: /\bb[iìí]m\b.*kalbimde|kolbimde\s*benim|aktüel\s*ürünleri.*b[iìí]m/i, brand: 'BİM', sector: 'E-Ticaret & Perakende' },
+  { regex: /migros/i, brand: 'Migros', sector: 'E-Ticaret & Perakende' },
+  { regex: /carrefoursa/i, brand: 'CarrefourSA', sector: 'E-Ticaret & Perakende' },
   { regex: /h[iı]zl[iı]\s*[çc]i[çc]ek|hizh\s*cicek/i, brand: 'Hızlı Çiçek', sector: 'E-Ticaret & Perakende' },
+  { regex: /\bflo\b|flo\.com\.tr|flo\s*ma[gğ]aza/i, brand: 'FLO', sector: 'Moda & Perakende' },
+  { regex: /saat\s*&\s*saat|saatvesaat/i, brand: 'Saat & Saat', sector: 'Moda & Perakende' },
+  { regex: /occasion|oscasioon/i, brand: 'Occasion', sector: 'Moda & Perakende' },
+  { regex: /lc\s*waikiki|lcw\.com/i, brand: 'LC Waikiki', sector: 'Moda & Perakende' },
+  { regex: /boyner/i, brand: 'Boyner', sector: 'Moda & Perakende' },
   { regex: /ki[gğ][iı]l[iı]/i, brand: 'Kiğılı', sector: 'Moda & Perakende' },
   { regex: /vogel/i, brand: 'Vogel', sector: 'Moda & Perakende' },
   { regex: /north\s*sails|nobth\s*sails/i, brand: 'North Sails', sector: 'Moda & Perakende' },
   { regex: /zen'siz|yeni\s*yil.*zen/i, brand: 'Zen Pırlanta', sector: 'Moda & Perakende' },
+  { regex: /pa[sş]abah[çc]e|pasahahce/i, brand: 'Paşabahçe', sector: 'Yapı & Ev' },
   { regex: /bambi|bombl\s*yatak/i, brand: 'Bambi Yatak', sector: 'Yapı & Ev' },
+  { regex: /yata[sş]|enza\s*home/i, brand: 'Yataş / Enza Home', sector: 'Yapı & Ev' },
+  { regex: /istikbal/i, brand: 'İstikbal', sector: 'Yapı & Ev' },
+  { regex: /bellona/i, brand: 'Bellona', sector: 'Yapı & Ev' },
+  { regex: /ko[çc]ta[sş]/i, brand: 'Koçtaş', sector: 'Yapı & Ev' },
   { regex: /magnimore/i, brand: 'Magnimore (Tab İlaç)', sector: 'Sağlık & İlaç' },
   { regex: /\blilly\b|answers\s*for\s*patients/i, brand: 'Eli Lilly', sector: 'Sağlık & İlaç' },
+  { regex: /ted\s*atakent|ted\s*kolej|ted\s*istanbul/i, brand: 'TED Koleji', sector: 'Eğitim' },
   { regex: /do[gğ]a.*bursluluk|turkiye'nin\s*doga'sinda/i, brand: 'Doğa Koleji', sector: 'Eğitim' },
   { regex: /u[gğ]ur.*bursluluk/i, brand: 'Uğur Okulları', sector: 'Eğitim' },
   { regex: /terakki/i, brand: 'Terakki Vakfı Okulları', sector: 'Eğitim' },
   { regex: /çamlica\s*kampüsü.*düzey\s*belirleme|düzey\s*belirleme\s*sinavi.*9\s*ocak/i, brand: 'Bilfen / Çamlıca Koleji', sector: 'Eğitim' },
   { regex: /stablex/i, brand: 'Stablex', sector: 'Kripto & Fintech' },
   { regex: /binance/i, brand: 'Binance', sector: 'Kripto & Fintech' },
+  { regex: /chobani/i, brand: 'Chobani', sector: 'FMCG & İçecek' },
   { regex: /büyük\s*ikramiye.*1\s*milyar/i, brand: 'Milli Piyango', sector: 'Şans Oyunları & Eğlence' },
   { regex: /t[üu]rk\s*alt[iı]n|tork\s*altin/i, brand: 'Türk Altın İşletmeleri', sector: 'Madencilik & Sanayi' },
   { regex: /daha\s*17|dahaizoyun|dahatzoyun/i, brand: 'Daha Daha (Coca-Cola)', sector: 'FMCG & İçecek' },
@@ -260,6 +299,32 @@ function addRow(r) {
   allRows.push(r);
 }
 
+const AD_TECH_DOMAINS_RE = /doubleclick|googlesyndication|googleadservices|google\.com|adservice|gemius|criteo|taboola|outbrain|mgid|yandex|teads|primis|adform|adnxs|rubicon|pubmatic|openx|casalemedia|smartadserver|tmd\.com|turkuvaz|ilan\.gov\.tr|tmgrup|dengage|onesignal|facebook|instagram|twitter|x\.com|youtube\.com|youtu\.be|tiktok|whatsapp|t\.me/i;
+
+function extractFallbackBrand(ad, ocrText, publisherDomain) {
+  const pubClean = String(publisherDomain || '').replace(/^www\./, '').toLowerCase();
+  const candidates = [];
+  if (ad.linkHint) {
+    try {
+      const h = new URL(ad.linkHint).hostname.replace(/^www\./, '').toLowerCase();
+      if (h && h !== pubClean && !h.includes(pubClean) && !AD_TECH_DOMAINS_RE.test(h)) candidates.push(h);
+    } catch {}
+  }
+  const domMatches = String(ocrText || '').match(/\b([a-z0-9-]{3,}\.(?:com\.tr|com|net\.tr|org\.tr|k12\.tr|edu\.tr|gov\.tr))\b/gi) || [];
+  for (const dm of domMatches) {
+    const h = dm.toLowerCase();
+    if (h !== pubClean && !h.includes(pubClean) && !AD_TECH_DOMAINS_RE.test(h)) candidates.push(h);
+  }
+  if (candidates.length > 0) {
+    const dom = candidates[0];
+    const base = dom.split('.')[0];
+    if (base.length < 3 || pubClean.includes(base)) return null;
+    const pretty = base.length <= 4 ? base.toUpperCase() : base.charAt(0).toUpperCase() + base.slice(1);
+    return { brand: pretty, sector: 'Diğer' };
+  }
+  return null;
+}
+
 for (const sObj of sitesOrder) {
   const domainSlug = new URL(sObj.url).hostname.replace(/^www\./, '').replace(/[^a-z0-9.-]/gi, '_');
   const jsonPath = path.resolve('deep_reports', domainSlug, 'deep_scan.json');
@@ -276,7 +341,6 @@ for (const sObj of sitesOrder) {
       const rel = ad.creativeRelPath || '';
       const ocrText = rel ? (ocrMap[rel] || '') : '';
       if (ocrText && NOISE_REGEX.test(ocrText)) continue;
-      if (isCorruptedCreative(ocrText, ad.dimensions)) continue;
 
       let matchedBrand = null;
       let matchedSector = 'Diğer';
@@ -286,12 +350,22 @@ for (const sObj of sitesOrder) {
         const vb = extractBrandFromVast(ad.vastAds);
         if (vb) { matchedBrand = vb.brand; matchedSector = vb.sector; vastDuration = vb.duration; }
       }
-      if (!matchedBrand && ocrText) {
+      if (!matchedBrand && (ocrText || ad.linkHint)) {
+        const combined = `${ocrText} ${ad.linkHint || ''}`;
         for (const rule of BRAND_RULES) {
-          if (rule.regex.test(ocrText)) { matchedBrand = rule.brand; matchedSector = rule.sector; break; }
+          if (rule.regex.test(combined)) { matchedBrand = rule.brand; matchedSector = rule.sector; break; }
         }
       }
+      if (!matchedBrand) {
+        const fb = extractFallbackBrand(ad, ocrText, domainSlug);
+        if (fb) { matchedBrand = fb.brand; matchedSector = fb.sector; }
+      }
       if (!matchedBrand) continue;
+
+      // Only drop as corrupted if dual-brand overlap or weird wrapper (allow minor KVKK footer if a real brand matched)
+      const corr = isCorruptedCreative(ocrText, ad.dimensions);
+      if (corr === 'DUAL_BRAND_OVERLAP' || corr === 'WEIRD_WRAPPER_SIZE') continue;
+      if (corr === 'UI_OVERLAP' && /gündem\s*\|\s*politika|anasayfa\s*›|euro\s*\|\s*55/i.test(ocrText)) continue;
 
       const campaign = extractCampaign(matchedBrand, ocrText, vastDuration ? `(${vastDuration})` : '');
       addRow({
@@ -1111,7 +1185,34 @@ const BRAND_DOMAINS = {
   'Volvo': 'volvocars.com',
   'Yapı Kredi': 'yapikredi.com.tr',
   'Zen Pırlanta': 'zenpirlanta.com',
-  'Ziraat Bankası': 'ziraatbank.com.tr'
+  'Ziraat Bankası': 'ziraatbank.com.tr',
+  'FLO': 'flo.com.tr',
+  'Teknosa / Preo': 'teknosa.com',
+  'Grundig': 'grundig.com.tr',
+  'Arçelik': 'arcelik.com.tr',
+  'Beko': 'beko.com.tr',
+  'Vestel': 'vestel.com.tr',
+  'Samsung': 'samsung.com',
+  'MediaMarkt': 'mediamarkt.com.tr',
+  'Paşabahçe': 'pasabahcemagazalari.com',
+  'Saat & Saat': 'saatvesaat.com.tr',
+  'Occasion': 'occasion.com.tr',
+  'TED Koleji': 'ted.org.tr',
+  'Chobani': 'chobani.com',
+  'Togg': 'togg.com.tr',
+  'Amazon': 'amazon.com.tr',
+  'Hepsiburada': 'hepsiburada.com',
+  'Opet': 'opet.com.tr',
+  'Enpara.com': 'enpara.com',
+  'Fibabanka': 'fibabanka.com.tr',
+  'Pegasus': 'flypgs.com',
+  'LC Waikiki': 'lcw.com',
+  'Boyner': 'boyner.com.tr',
+  'Migros': 'migros.com.tr',
+  'Yataş / Enza Home': 'yatasbedding.com.tr',
+  'İstikbal': 'istikbal.com.tr',
+  'Bellona': 'bellona.com.tr',
+  'Koçtaş': 'koctas.com.tr'
 };
 function brandDomain(brand) {
   if (!brand) return '';
