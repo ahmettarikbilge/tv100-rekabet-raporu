@@ -44,6 +44,7 @@ const BRAND_RULES = [
   { regex: /odeabank/i, brand: 'Odeabank', sector: 'Bankacılık & Finans' },
   { regex: /\bing\b|ing'li|ing\s*mobil/i, brand: 'ING', sector: 'Bankacılık & Finans' },
   { regex: /enpara|en\s*\|\s*eny\s*\|\s*para|en\s*para\s*bank/i, brand: 'Enpara.com', sector: 'Bankacılık & Finans' },
+  { regex: /\bn\s*kolay\b|nkolay/i, brand: 'N Kolay', sector: 'Bankacılık & Finans' },
   { regex: /papara/i, brand: 'Papara', sector: 'Kripto & Fintech' },
   { regex: /\bmidas\b/i, brand: 'Midas', sector: 'Kripto & Fintech' },
   { regex: /emaa\s*blue/i, brand: 'Emaa Blue Portföy', sector: 'Bankacılık & Finans' },
@@ -179,6 +180,8 @@ function extractCampaign(brand, ocrText, vastInfo = '') {
   if (/burak\s*kut|qnb\s*kredi/i.test(t)) return 'QNB Kredi Kartı - Dünya Kadar ParaPuan (Burak Kut)';
   if (/kiraz\s*hesap/i.test(t)) return 'Kiraz Hesap %43 Hoş Geldin Faizi';
   if (/enpara/i.test(t)) return 'Tatiller Biter Ama Enpara\'nın Masrafsızlığı Ömür Boyu Sürer';
+  if (/n\s*kolay.*trader|n\s*kolay/i.test(t)) return 'N Kolay Trader\'la Borsa İstanbul\'da %0 Komisyon';
+  if (/topolino|yap[ıi]\s*kredi\s*step/i.test(t)) return 'Yapı Kredi Step\'ten Fiat Topolino Çekilişi';
   if (/emaa\s*blue/i.test(t)) return 'Emaa Blue Portföy Çoklu Varlık Katılım Fonu';
   if (/paytr/i.test(t)) return 'PayTR Sanal POS - Tek POS\'la Tüm Kartlara Taksit';
   if (/erken\s*bes/i.test(t)) return 'Erken BES - %100 Faizsiz +%20 Devlet Katkısı';
@@ -415,6 +418,7 @@ for (const sObj of sitesOrder) {
         scanTime,
         format: ad.format,
         platform: ad.platform,
+        verifiedDirect: Boolean(ad.verifiedDirect),
         dimensions: vastDuration ? `${ad.dimensions} (${vastDuration})` : ad.dimensions,
         brand: matchedBrand,
         sector: matchedSector,
@@ -518,7 +522,7 @@ for (const r of allRows) {
   if (r.creativeRelPath) {
     const srcAbs = path.resolve(r.creativeRelPath);
     if (fs.existsSync(srcAbs)) {
-      if (await hasGoogleAdChoices(srcAbs)) {
+      if (!r.verifiedDirect && await hasGoogleAdChoices(srcAbs)) {
         googleAdChoicesRemoved.push(`${r.site} | ${r.brand} | ${r.format}`);
         const sSum = siteSummaries.find((s) => s.site === r.site);
         if (sSum) sSum.filteredGoogle = (sSum.filteredGoogle || 0) + 1;
@@ -1267,6 +1271,7 @@ const BRAND_DOMAINS = {
   'Hepsiburada': 'hepsiburada.com',
   'Opet': 'opet.com.tr',
   'Enpara.com': 'enpara.com',
+  'N Kolay': 'nkolay.com',
   'Fibabanka': 'fibabanka.com.tr',
   'Pegasus': 'flypgs.com',
   'LC Waikiki': 'lcw.com',
@@ -1641,6 +1646,7 @@ const BRAND_HQ = {
   'Fibabanka': 'İstanbul (Esentepe)',
   'Odeabank': 'İstanbul (Esentepe)',
   'Enpara.com': 'İstanbul (Esentepe)',
+  'N Kolay': 'İstanbul (Şişli)',
   'Hayat Finans': 'İstanbul (Ümraniye)',
   'Dünya Katılım Bankası': 'İstanbul (Ümraniye)',
   'Emlak Katılım (Katılımevim & Birevim)': 'İstanbul (Ümraniye)',

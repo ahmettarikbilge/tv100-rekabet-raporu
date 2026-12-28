@@ -440,7 +440,7 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
     ))).slice(0, 4);
 
     out.links.articles = Array.from(new Set(allLinks.filter((h) =>
-      (/\/202\d\/\d{2}\/\d{2}\//.test(h) || /-\d{5,}/.test(h)) &&
+      (/\/202\d\/\d{2}\/\d{2}\//.test(h) || /-\d{5,}/.test(h) || /\/haber\/\d{4,}/.test(h)) &&
       !/galeri/i.test(h) && !/\/video\//i.test(h) && !/\/webtv\//i.test(h)
     ))).slice(0, 4);
 
