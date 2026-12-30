@@ -2,12 +2,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 
-const sitesOrder = JSON.parse(fs.readFileSync(path.resolve('sites.json'), 'utf-8'));
-const ocrMap = JSON.parse(fs.readFileSync(path.resolve('deep_reports/all_deep_ocr.json'), 'utf-8'));
-
+const dateArg = process.argv.find((a) => a.startsWith('--date='));
 const now = new Date();
-const reportDateTR = now.toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' });
-const dateSlug = now.toISOString().slice(0, 10);
+const dateSlug = dateArg ? dateArg.slice(7) : now.toISOString().slice(0, 10);
+const reportDateObj = dateArg ? new Date(`${dateSlug}T12:00:00+03:00`) : now;
+const reportDateTR = reportDateObj.toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' });
+
+const sitesOrder = JSON.parse(fs.readFileSync(path.resolve('sites.json'), 'utf-8'));
+const datedReportsRoot = path.resolve('deep_reports', dateSlug);
+const activeReportsRoot = fs.existsSync(datedReportsRoot) ? datedReportsRoot : path.resolve('deep_reports');
+const ocrPath = path.join(activeReportsRoot, 'all_deep_ocr.json');
+const ocrMap = fs.existsSync(ocrPath) ? JSON.parse(fs.readFileSync(ocrPath, 'utf-8')) : {};
 
 const PUBLIC_DIR = path.resolve('public');
 const ARCHIVE_DIR = path.join(PUBLIC_DIR, 'arsiv', dateSlug);
@@ -345,13 +350,18 @@ function addRow(r) {
 
 const AD_TECH_DOMAINS_RE = /doubleclick|googlesyndication|googleadservices|google\.com|adservice|gemius|criteo|taboola|outbrain|mgid|yandex|teads|primis|adform|adnxs|rubicon|pubmatic|openx|casalemedia|smartadserver|tmd\.com|turkuvaz|ilan\.gov\.tr|tmgrup|dengage|onesignal|facebook|instagram|twitter|x\.com|youtube\.com|youtu\.be|tiktok|whatsapp|t\.me/i;
 
+const HOUSE_AD_RE = /habertürk app|ntv radyo|ntv belgesel|tv100 canlı|haberler\.com.*medya akademi|e-gazete|sabah\.com\.tr|hürriyet e-gazete|milliyet e-gazete|takvim e-gazete/i;
+
 function extractFallbackBrand(ad, ocrText, publisherDomain) {
   const pubClean = String(publisherDomain || '').replace(/^www\./, '').toLowerCase();
   const candidates = [];
   if (ad.linkHint) {
     try {
       const h = new URL(ad.linkHint).hostname.replace(/^www\./, '').toLowerCase();
-      if (h && h !== pubClean && !h.includes(pubClean) && !AD_TECH_DOMAINS_RE.test(h)) candidates.push(h);
+      if (h && (h === pubClean || h.endsWith('.' + pubClean))) {
+        return { brand: pubClean.split('.')[0].toUpperCase() + ' (Öz Tanıtım)', sector: 'Medya / Öz Tanıtım', isHouse: true };
+      }
+      if (h && !AD_TECH_DOMAINS_RE.test(h)) candidates.push(h);
     } catch {}
   }
   const domMatches = String(ocrText || '').match(/\b([a-z0-9-]{3,}\.(?:com\.tr|com|net\.tr|org\.tr|k12\.tr|edu\.tr|gov\.tr))\b/gi) || [];
@@ -362,17 +372,27 @@ function extractFallbackBrand(ad, ocrText, publisherDomain) {
   if (candidates.length > 0) {
     const dom = candidates[0];
     const base = dom.split('.')[0];
-    if (base.length < 3 || pubClean.includes(base)) return null;
-    const pretty = base.length <= 4 ? base.toUpperCase() : base.charAt(0).toUpperCase() + base.slice(1);
-    return { brand: pretty, sector: 'Diğer' };
+    if (base.length >= 3 && !pubClean.includes(base)) {
+      const pretty = base.length <= 4 ? base.toUpperCase() : base.charAt(0).toUpperCase() + base.slice(1);
+      return { brand: pretty, sector: 'Diğer' };
+    }
+  }
+  // Zero-drop fallback: if it has a valid creative or OCR text, extract first clean headline token
+  const parts = String(ocrText || '').split('|').map((s) => s.trim()).filter((s) => s.length >= 3 && !/^(reklam|kapat|x|i|sponsorlu|ilan|keşfet|detaylı bilgi|hemen incele|tıkla)$/i.test(s));
+  if (parts.length > 0) {
+    const first = parts[0].replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ0-9\s.&-]/g, '').trim().slice(0, 32);
+    if (first.length >= 3) return { brand: first, sector: 'Diğer' };
+  }
+  if (ad.creativeRelPath) {
+    return { brand: 'Görsel Kreatif', sector: 'Diğer' };
   }
   return null;
 }
 
 for (const sObj of sitesOrder) {
   const domainSlug = new URL(sObj.url).hostname.replace(/^www\./, '').replace(/[^a-z0-9.-]/gi, '_');
-  const jsonPath = path.resolve('deep_reports', domainSlug, 'deep_scan.json');
-  let scanTime = '—';
+  const jsonPath = path.join(activeReportsRoot, domainSlug, 'deep_scan.json');
+  let scanTime = '-';
   let filteredGoogle = 0;
 
   if (fs.existsSync(jsonPath)) {
@@ -400,16 +420,26 @@ for (const sObj of sitesOrder) {
           if (rule.regex.test(combined)) { matchedBrand = rule.brand; matchedSector = rule.sector; break; }
         }
       }
+      let isHouse = Boolean(HOUSE_AD_RE.test(ocrText));
       if (!matchedBrand) {
         const fb = extractFallbackBrand(ad, ocrText, domainSlug);
-        if (fb) { matchedBrand = fb.brand; matchedSector = fb.sector; }
+        if (fb) {
+          matchedBrand = fb.brand;
+          matchedSector = fb.sector;
+          if (fb.isHouse) isHouse = true;
+        }
       }
       if (!matchedBrand) continue;
 
-      // Only drop as corrupted if dual-brand overlap or weird wrapper (allow minor KVKK footer if a real brand matched)
       const corr = isCorruptedCreative(ocrText, ad.dimensions);
-      if (corr === 'DUAL_BRAND_OVERLAP' || corr === 'WEIRD_WRAPPER_SIZE') continue;
-      if (corr === 'UI_OVERLAP' && /gündem\s*\|\s*politika|anasayfa\s*›|euro\s*\|\s*55/i.test(ocrText)) continue;
+      if (corr === 'WEIRD_WRAPPER_SIZE') continue;
+
+      let adSource = ad.adSource || 'Direct Sold';
+      let adNetwork = ad.adNetwork || ad.source || 'GAM Direct';
+      if (isHouse) {
+        adSource = 'House Ad (Öz Tanıtım)';
+        adNetwork = 'Yayıncı Öz Tanıtım';
+      }
 
       const campaign = extractCampaign(matchedBrand, ocrText, vastDuration ? `(${vastDuration})` : '');
       addRow({
@@ -418,6 +448,8 @@ for (const sObj of sitesOrder) {
         scanTime,
         format: ad.format,
         platform: ad.platform,
+        adSource,
+        adNetwork,
         verifiedDirect: Boolean(ad.verifiedDirect),
         dimensions: vastDuration ? `${ad.dimensions} (${vastDuration})` : ad.dimensions,
         brand: matchedBrand,
@@ -505,28 +537,29 @@ async function hasGoogleAdChoices(imgPath) {
 const NON_PREMIUM_BRAND_RE = /^(ignore_this_destination\.com|jlcpcb\.com|youtube\.com|contabo\.com|globalbasecombat|occasion|getyourguide|mington|mignton|hafta|halta|afad)$/i;
 const CRITEO_FEED_RE = /(?:TL\s*\d{3,}|€\s*\d{2,}\.\d{3}).*%\d{2}|%\d{2}.*(?:TL\s*\d{3,}|€\s*\d{2,}\.\d{3})|pasabahce\.com'a\s*özel.*kapat\s*x/i;
 
-// Filter out Google AdChoices creatives & convert remaining to compressed WebP
+// Zero-drop tagging: re-tag AdChoices / Criteo / GDN instead of deleting, and convert all creatives to WebP
 const imgMap = new Map();
-const googleAdChoicesRemoved = [];
+const sourceStats = {};
 let seq = 0;
 const cleanRows = [];
 
 for (const r of allRows) {
   const rOcr = r.creativeRelPath ? (ocrMap[r.creativeRelPath] || '') : '';
+  if (!r.adSource) r.adSource = 'Direct Sold';
+  if (!r.adNetwork) r.adNetwork = 'GAM Direct';
+
   if (NON_PREMIUM_BRAND_RE.test(r.brand || '') || CRITEO_FEED_RE.test(rOcr)) {
-    googleAdChoicesRemoved.push(`${r.site} | ${r.brand} | ${r.format} (GDN/Criteo)`);
-    const sSum = siteSummaries.find((s) => s.site === r.site);
-    if (sSum) sSum.filteredGoogle = (sSum.filteredGoogle || 0) + 1;
-    continue;
+    if (r.adSource === 'Direct Sold') {
+      r.adSource = '3. Parti Ağ';
+      r.adNetwork = 'Criteo / GDN';
+    }
   }
   if (r.creativeRelPath) {
     const srcAbs = path.resolve(r.creativeRelPath);
     if (fs.existsSync(srcAbs)) {
-      if (!r.verifiedDirect && await hasGoogleAdChoices(srcAbs)) {
-        googleAdChoicesRemoved.push(`${r.site} | ${r.brand} | ${r.format}`);
-        const sSum = siteSummaries.find((s) => s.site === r.site);
-        if (sSum) sSum.filteredGoogle = (sSum.filteredGoogle || 0) + 1;
-        continue;
+      if (r.adSource === 'Direct Sold' && !r.verifiedDirect && await hasGoogleAdChoices(srcAbs)) {
+        r.adSource = 'Programmatic Direct / DV360';
+        r.adNetwork = 'DV360 / Google AdChoices';
       }
       if (!imgMap.has(r.creativeRelPath)) {
         const base = path.basename(srcAbs, path.extname(srcAbs));
@@ -547,10 +580,10 @@ for (const r of allRows) {
       r.imgSrc = imgMap.get(r.creativeRelPath);
     }
   }
+  sourceStats[r.adSource] = (sourceStats[r.adSource] || 0) + 1;
   cleanRows.push(r);
 }
-console.log(`Google AdChoices görsel filtresi ile elenen: ${googleAdChoicesRemoved.length} reklam`);
-googleAdChoicesRemoved.forEach((x) => console.log('  [ELENDİ - GOOGLE ADCHOICES]', x));
+console.log('Reklam Kaynağı Dağılımı (Sıfır Eleme):', sourceStats);
 allRows.length = 0;
 allRows.push(...cleanRows);
 
@@ -1092,6 +1125,24 @@ function buildHtml(isArchivePage) {
     }
     .subnav-btn .sn-cnt { font-size: 11px; opacity: .75; font-variant-numeric: tabular-nums; }
     @media print { .nav-wrapper, .header-actions, .filter-row, .summary-subnav { display: none !important; } }
+    .source-bar-wrap { max-width: 1460px; margin: 12px auto 0; padding: 0 20px; }
+    .source-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
+    .source-bar-label { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-right: 4px; }
+    .src-pill { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid #d5deed; background: #f8fafd; color: #475569; border-radius: 99px; padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer; transition: .14s; }
+    .src-pill:hover { border-color: #94a3b8; background: #fff; }
+    .src-pill .src-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    .src-pill .src-cnt { font-size: 11px; font-weight: 700; background: rgba(15,23,42,.07); padding: 1px 6px; border-radius: 99px; }
+    .src-pill.active { background: #2b3f66; border-color: #2b3f66; color: #fff; }
+    .src-pill.active .src-cnt { background: rgba(255,255,255,.22); color: #fff; }
+    .src-quick-group { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+    .src-quick-btn { border: 1px solid #cbd5e1; background: #fff; color: #2b3f66; border-radius: 8px; padding: 5px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; transition: .14s; }
+    .src-quick-btn:hover { background: #eff6ff; border-color: #2b3f66; }
+    @media (max-width: 768px) {
+      .source-bar-wrap { padding: 0 10px; margin-top: 8px; }
+      .source-bar { padding: 8px 10px; gap: 5px; }
+      .src-pill { font-size: 11px; padding: 4px 8px; }
+      .src-quick-group { margin-left: 0; width: 100%; }
+    }
   </style>
 </head>
 <body>
@@ -1139,6 +1190,7 @@ function buildHtml(isArchivePage) {
   </div>
 </div>
 
+<div class="source-bar-wrap"><div class="source-bar" id="sourceFilterBar"></div></div>
 <div class="main-container" id="mainContent"></div>
 
 <div class="lightbox" id="lightbox" onclick="if(event.target===this) closeLightbox()">
@@ -1160,6 +1212,71 @@ let activeTab = '__SUMMARY__';
 let activeSummarySection = 'brands';
 let globalViewMode = 'visual';
 let pendingGlobalFilter = null;
+
+const SOURCE_META = {
+  'Direct Sold':                 { label: 'Direct Sold (Premium)', dot: '#16a34a', bg: '#ecfdf5', fg: '#065f46', bd: '#a7f3d0' },
+  'Özel Sponsorluk / Native':    { label: 'Özel Sponsorluk / Native', dot: '#0284c7', bg: '#f0f9ff', fg: '#075985', bd: '#bae6fd' },
+  'Programmatic Direct / DV360': { label: 'Programmatic / DV360', dot: '#7c3aed', bg: '#f5f3ff', fg: '#5b21b6', bd: '#ddd6fe' },
+  'Google AdX / AdSense':        { label: 'Google AdX / AdSense', dot: '#d97706', bg: '#fffbeb', fg: '#92400e', bd: '#fde68a' },
+  '3. Parti Ağ':                 { label: '3. Parti Ağ (Criteo/Admatic)', dot: '#dc2626', bg: '#fef2f2', fg: '#991b1b', bd: '#fecaca' },
+  'House Ad (Öz Tanıtım)':       { label: 'House Ad (Öz Tanıtım)', dot: '#64748b', bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1' }
+};
+const SOURCE_ORDER = Object.keys(SOURCE_META);
+let activeSources = new Set(['Direct Sold', 'Özel Sponsorluk / Native']);
+
+function getFilteredRows() {
+  return ROWS.filter(r => activeSources.has(r.adSource || 'Direct Sold'));
+}
+function sourceBadge(src, net) {
+  const s = src || 'Direct Sold';
+  const m = SOURCE_META[s] || { label: s, bg: '#f3f4f6', fg: '#374151', bd: '#e5e7eb' };
+  const text = (net && net !== 'GAM Direct' && net !== 'Yayıncı Direkt' && net !== s && (s === '3. Parti Ağ' || s === 'Google AdX / AdSense'))
+    ? m.label.split(' (')[0] + ' · ' + net
+    : m.label;
+  return '<span class="badge" style="background:' + m.bg + ';color:' + m.fg + ';border-color:' + m.bd + ';font-size:10.5px;">' + esc(text) + '</span>';
+}
+function renderSourceBar() {
+  const bar = document.getElementById('sourceFilterBar');
+  if (!bar) return;
+  const counts = {};
+  ROWS.forEach(r => { const s = r.adSource || 'Direct Sold'; counts[s] = (counts[s] || 0) + 1; });
+  const pills = SOURCE_ORDER.map(s => {
+    const m = SOURCE_META[s];
+    const cnt = counts[s] || 0;
+    const isAct = activeSources.has(s);
+    return \`<button class="src-pill \${isAct ? 'active' : ''}" onclick="toggleSource('\${esc(s)}')"><span class="src-dot" style="background:\${m.dot};"></span><span>\${esc(m.label)}</span><span class="src-cnt">\${cnt}</span></button>\`;
+  }).join('');
+  bar.innerHTML = \`
+    <span class="source-bar-label">Reklam Kaynağı:</span>
+    \${pills}
+    <div class="src-quick-group">
+      <button class="src-quick-btn" onclick="setPremiumOnly()">Sadece Premium</button>
+      <button class="src-quick-btn" onclick="setAllSources()">Tümünü Göster (\${ROWS.length})</button>
+    </div>
+  \`;
+}
+function refreshCurrentView() {
+  renderSourceBar();
+  renderNav();
+  if (activeTab === '__SUMMARY__') renderSummary();
+  else renderSiteView(activeTab);
+}
+function toggleSource(src) {
+  if (activeSources.has(src)) {
+    if (activeSources.size > 1) activeSources.delete(src);
+  } else {
+    activeSources.add(src);
+  }
+  refreshCurrentView();
+}
+function setPremiumOnly() {
+  activeSources = new Set(['Direct Sold', 'Özel Sponsorluk / Native']);
+  refreshCurrentView();
+}
+function setAllSources() {
+  activeSources = new Set(SOURCE_ORDER);
+  refreshCurrentView();
+}
 
 const SECTOR_COLORS = {
   'Bankacılık & Finans':     { bg: '#eff6ff', fg: '#1e40af', bd: '#bfdbfe', bar: '#1d4ed8' },
@@ -1310,16 +1427,17 @@ function openMobileDrawer() { document.getElementById('mobileDrawerBackdrop')?.c
 function closeMobileDrawer() { document.getElementById('mobileDrawerBackdrop')?.classList.remove('open'); }
 
 function renderNav() {
+  const fRows = getFilteredRows();
   const ownSites = SITES.filter(s => s.own);
   const compSites = SITES.filter(s => !s.own);
 
   const ownHtml = ownSites.map(s => {
-    const cnt = groupByCampaign(ROWS.filter(r => r.site === s.site)).length;
+    const cnt = groupByCampaign(fRows.filter(r => r.site === s.site)).length;
     return \`<button class="own-site-btn \${activeTab === s.site ? 'active' : ''}" onclick="closeMobileDrawer();selectTab('\${esc(s.site)}')" title="\${esc(s.site)} - Saat: \${esc(s.scanTime)} (\${cnt} kampanya)">\${favImg(s.domain, 'site-favicon')}<span>\${esc(s.site)}</span><span class="own-cnt">\${cnt}</span></button>\`;
   }).join('');
 
   const compHtml = compSites.map(s => {
-    const cnt = groupByCampaign(ROWS.filter(r => r.site === s.site)).length;
+    const cnt = groupByCampaign(fRows.filter(r => r.site === s.site)).length;
     return \`<button class="site-tab-btn \${activeTab === s.site ? 'active' : ''}" onclick="closeMobileDrawer();selectTab('\${esc(s.site)}')" title="\${esc(s.site)} - Saat: \${esc(s.scanTime)} (\${cnt} kampanya)">\${favImg(s.domain, 'site-favicon')}<span class="site-tab-name">\${esc(s.site)}</span><span class="site-tab-count">\${cnt}</span></button>\`;
   }).join('');
 
@@ -1368,16 +1486,15 @@ function jumpToVisualFilter(type, value) {
 }
 
 function renderSummary() {
-  const uniqueBrands = new Set(ROWS.map(r => r.brand)).size;
-  const prerolls = ROWS.filter(r => r.format === 'Video Pre-roll');
-  const totalFiltered = SITES.reduce((a, s) => a + (s.filteredGoogle || 0), 0);
+  const fRows = getFilteredRows();
+  const uniqueBrands = new Set(fRows.map(r => r.brand)).size;
 
   const secMap = {};
-  ROWS.forEach(r => { if (!secMap[r.sector]) secMap[r.sector] = { sector: r.sector, count: 0, brands: new Set() }; secMap[r.sector].count++; secMap[r.sector].brands.add(r.brand); });
+  fRows.forEach(r => { if (!secMap[r.sector]) secMap[r.sector] = { sector: r.sector, count: 0, brands: new Set() }; secMap[r.sector].count++; secMap[r.sector].brands.add(r.brand); });
   const sectors = Object.values(secMap).sort((a,b) => b.count - a.count);
 
   const brMap = {};
-  ROWS.forEach(r => { if (!brMap[r.brand]) brMap[r.brand] = { brand: r.brand, sector: r.sector, count: 0, sites: new Set(), formats: new Set() }; brMap[r.brand].count++; brMap[r.brand].sites.add(r.site); brMap[r.brand].formats.add(r.format); });
+  fRows.forEach(r => { if (!brMap[r.brand]) brMap[r.brand] = { brand: r.brand, sector: r.sector, count: 0, sites: new Set(), formats: new Set() }; brMap[r.brand].count++; brMap[r.brand].sites.add(r.site); brMap[r.brand].formats.add(r.format); });
   const topBrands = Object.values(brMap).sort((a,b) => b.count - a.count || a.brand.localeCompare(b.brand, 'tr'));
 
   let bodyHtml = '';
@@ -1395,7 +1512,7 @@ function renderSummary() {
       <div class="section-card">
         <h2 class="section-title">2. Sektör Dağılımı <span style="font-size:12px;font-weight:400;color:var(--muted);">(Görsellerini görmek için bir sektöre tıklayın)</span></h2>
         <div class="tbl-wrap"><table class="tbl-sectors"><thead><tr><th>Sektör</th><th class="center">Tekil Marka</th><th class="center">Toplam Yerleşim</th><th>Pay (%)</th></tr></thead><tbody>
-          \${sectors.map(s => { const pct = ((s.count / Math.max(1, ROWS.length)) * 100).toFixed(1); const sc = secColor(s.sector); return \`<tr class="clickable-row" onclick="jumpToVisualFilter('sector', '\${esc(s.sector)}')"><td>\${secBadge(s.sector)}</td><td class="center">\${s.brands.size}</td><td class="center"><b>\${s.count}</b></td><td><span class="bar-bg"><span class="bar-fill" style="width:\${pct}%;background:\${sc.bar};"></span></span><b>%\${pct}</b></td></tr>\`; }).join('')}
+          \${sectors.map(s => { const pct = ((s.count / Math.max(1, fRows.length)) * 100).toFixed(1); const sc = secColor(s.sector); return \`<tr class="clickable-row" onclick="jumpToVisualFilter('sector', '\${esc(s.sector)}')"><td>\${secBadge(s.sector)}</td><td class="center">\${s.brands.size}</td><td class="center"><b>\${s.count}</b></td><td><span class="bar-bg"><span class="bar-fill" style="width:\${pct}%;background:\${sc.bar};"></span></span><b>%\${pct}</b></td></tr>\`; }).join('')}
         </tbody></table></div>
       </div>
     \`;
@@ -1424,7 +1541,7 @@ function renderSummary() {
     <div class="summary-subnav">
       <button class="subnav-btn \${activeSummarySection === 'brands' ? 'active' : ''}" onclick="selectSummarySection('brands')"><span>1. En Çok Görünen Markalar</span><span class="sn-cnt">\${uniqueBrands}</span></button>
       <button class="subnav-btn \${activeSummarySection === 'sectors' ? 'active' : ''}" onclick="selectSummarySection('sectors')"><span>2. Sektör Dağılımı</span><span class="sn-cnt">\${sectors.length}</span></button>
-      <button class="subnav-btn \${activeSummarySection === 'visual' ? 'active' : ''}" onclick="selectSummarySection('visual')"><span>3. Görsel Bazlı Filtre</span><span class="sn-cnt">\${ROWS.length}</span></button>
+      <button class="subnav-btn \${activeSummarySection === 'visual' ? 'active' : ''}" onclick="selectSummarySection('visual')"><span>3. Görsel Bazlı Filtre</span><span class="sn-cnt">\${fRows.length}</span></button>
     </div>
 
     \${bodyHtml}
@@ -1433,7 +1550,7 @@ function renderSummary() {
   if (activeSummarySection === 'visual') {
     const fillSel = (id, key) => {
       const sel = document.getElementById(id);
-      Array.from(new Set(ROWS.map(r => r[key]))).sort((a,b) => a.localeCompare(b, 'tr')).forEach(v => {
+      Array.from(new Set(fRows.map(r => r[key]))).sort((a,b) => a.localeCompare(b, 'tr')).forEach(v => {
         const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o);
       });
     };
@@ -1492,11 +1609,12 @@ function renderPlacementsCell(placements) {
 }
 
 function renderGlobalTable() {
+  const fRows = getFilteredRows();
   const q = (document.getElementById('g-search')?.value || '').trim().toLowerCase();
   const fmt = document.getElementById('g-format')?.value || '';
   const sec = document.getElementById('g-sector')?.value || '';
   const br = document.getElementById('g-brand')?.value || '';
-  const list = ROWS.filter(r => (!fmt || r.format === fmt) && (!sec || r.sector === sec) && (!br || r.brand === br) && (!q || [r.site, r.format, r.platform, r.dimensions, r.brand, r.campaign].join(' ').toLowerCase().includes(q)));
+  const list = fRows.filter(r => (!fmt || r.format === fmt) && (!sec || r.sector === sec) && (!br || r.brand === br) && (!q || [r.site, r.format, r.platform, r.dimensions, r.brand, r.campaign, r.adSource, r.adNetwork].join(' ').toLowerCase().includes(q)));
   const box = document.getElementById('globalResults');
   if (!box) return;
   if (list.length === 0) {
@@ -1528,7 +1646,7 @@ function renderGlobalTable() {
                 <span class="creative-brand">\${brandFav(r.brand)}\${esc(r.brand)}</span>
                 <span class="creative-meta">\${esc(r.site)} · \${esc(r.dimensions)}</span>
               </div>
-              <div class="creative-campaign">\${esc(r.campaign)}</div>
+              <div class="creative-campaign">\${esc(r.campaign)} \${sourceBadge(r.adSource, r.adNetwork)}</div>
             </div>
             \${r.imgSrc ? \`<div class="creative-img-wrap"><img src="\${esc(r.imgSrc)}" alt="\${esc(r.brand)}" loading="lazy" onclick="openLightboxByIdx(\${gIdx})" /></div>\` : '<div style="text-align:center;color:#9ca3af;padding:14px;font-size:12px;">VAST ağ kaydı</div>'}
           </div>
@@ -1539,7 +1657,7 @@ function renderGlobalTable() {
 
 function renderSiteView(siteName) {
   const s = SITES.find(x => x.site === siteName);
-  const list = ROWS.filter(r => r.site === siteName);
+  const list = getFilteredRows().filter(r => r.site === siteName);
   if (!s) return;
   const grouped = groupByCampaign(list);
 
@@ -1550,10 +1668,9 @@ function renderSiteView(siteName) {
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <span class="badge b-gray">Tarih: \${esc(REPORT_DATE)} · Saat: \${esc(s.scanTime)}</span>
           <span class="badge b-blue">\${grouped.length} Kampanya · \${list.length} Yerleşim</span>
-          <span class="badge b-gray">Elenen Google/Prog.: \${s.filteredGoogle}</span>
         </div>
       </div>
-      \${list.length === 0 ? \`<div style="padding:36px 20px;text-align:center;color:var(--muted);">Bu kontrol saatinde (\${esc(s.scanTime)}) <b>\${esc(s.site)}</b> üzerinde doğrudan satış reklamı tespit edilmedi.</div>\` : \`
+      \${list.length === 0 ? \`<div style="padding:36px 20px;text-align:center;color:var(--muted);">Seçili reklam kaynakları için <b>\${esc(s.site)}</b> üzerinde kayıt bulunamadı. Yukarıdan diğer reklam kaynaklarını açıp inceleyebilirsiniz.</div>\` : \`
         <div class="tbl-wrap desk-site-tbl"><table><thead><tr><th class="center">#</th><th>Marka Adı</th><th>Kampanya Adı</th><th>Sektör</th><th>Format · Platform · Boyut</th></tr></thead><tbody>
           \${grouped.map((g, i) => \`<tr class="clickable-row" onclick="document.getElementById('card-\${g.firstLocalIdx}')?.scrollIntoView({behavior:'smooth',block:'center'})"><td class="center">\${i + 1}</td><td>\${brandFav(g.brand)}<b>\${esc(g.brand)}</b></td><td>\${esc(g.campaign)}</td><td>\${secBadge(g.sector)}</td><td>\${renderPlacementsCell(g.placements)}</td></tr>\`).join('')}
         </tbody></table></div>
@@ -1579,7 +1696,7 @@ function renderSiteView(siteName) {
                 <span class="creative-brand">\${i + 1}. \${brandFav(r.brand)}\${esc(r.brand)}</span>
                 <span class="creative-meta">\${esc(r.format)} · \${esc(r.dimensions)}</span>
               </div>
-              <div class="creative-campaign">\${esc(r.campaign)} <span style="color:#9ca3af;">(\${esc(r.platform)})</span></div>
+              <div class="creative-campaign">\${esc(r.campaign)} <span style="color:#9ca3af;">(\${esc(r.platform)})</span> \${sourceBadge(r.adSource, r.adNetwork)}</div>
             </div>
             \${r.imgSrc ? \`<div class="creative-img-wrap"><img src="\${esc(r.imgSrc)}" alt="\${esc(r.brand)}" loading="lazy" onclick="openLightboxByIdx(\${gIdx})" /></div>\` : '<div style="text-align:center;color:#9ca3af;padding:14px;font-size:12px;">VAST ağ kaydı</div>'}
           </div>
@@ -1751,11 +1868,12 @@ async function exportExcel() {
     alert('Excel kütüphanesi yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.');
     return;
   }
-  const sourceRows = activeTab === '__SUMMARY__' ? ROWS : ROWS.filter(r => r.site === activeTab);
-  // Deduplicate cleanly by Site + Brand + Campaign so each campaign on a site is 1 clean row
+  const fRows = getFilteredRows();
+  const sourceRows = activeTab === '__SUMMARY__' ? fRows : fRows.filter(r => r.site === activeTab);
+  // Deduplicate cleanly by Site + Brand + Campaign + Source so each campaign on a site is 1 clean row
   const groupedMap = new Map();
   for (const r of sourceRows) {
-    const key = (r.site + '|' + r.brand + '|' + r.campaign).toLowerCase();
+    const key = (r.site + '|' + r.brand + '|' + r.campaign + '|' + (r.adSource || '')).toLowerCase();
     const detailStr = [r.format, r.platform, r.dimensions].filter(Boolean).join(' · ');
     if (!groupedMap.has(key)) {
       groupedMap.set(key, { row: r, imgSrc: r.imgSrc || '', details: detailStr ? [detailStr] : [] });
@@ -1785,8 +1903,9 @@ async function exportExcel() {
     { header: 'Tarih', key: 'tarih', width: 18 },
     { header: 'Site', key: 'site', width: 22 },
     { header: 'Marka Adı', key: 'marka', width: 26 },
-    { header: 'Kampanya', key: 'kampanya', width: 48 },
+    { header: 'Kampanya', key: 'kampanya', width: 46 },
     { header: 'Sektör', key: 'sektor', width: 22 },
+    { header: 'Reklam Kaynağı', key: 'kaynak', width: 28 },
     { header: 'Detay', key: 'detay', width: 40 },
     { header: 'Genel Merkez / İl', key: 'merkez', width: 24 }
   ];
@@ -1827,12 +1946,16 @@ async function exportExcel() {
         imgFullUrl = 'https://tv100.ahmettarikbilge.com/' + g.imgSrc.split('/').filter(Boolean).join('/');
       }
     }
+    const srcLabel = (r.adNetwork && r.adNetwork !== 'GAM Direct' && r.adNetwork !== 'Yayıncı Direkt' && r.adNetwork !== r.adSource)
+      ? (r.adSource || 'Direct Sold') + ' (' + r.adNetwork + ')'
+      : (r.adSource || 'Direct Sold');
     const row = ws.addRow({
       tarih: REPORT_DATE,
       site: { text: r.site, hyperlink: siteUrl },
       marka: r.brand,
       kampanya: imgFullUrl ? { text: r.campaign, hyperlink: imgFullUrl } : r.campaign,
       sektor: r.sector,
+      kaynak: srcLabel,
       detay: g.details.join('\\n') || '-',
       merkez: merkezVal
     });
@@ -1860,7 +1983,7 @@ async function exportExcel() {
     });
   });
 
-  ws.autoFilter = { from: 'A1', to: 'G1' };
+  ws.autoFilter = { from: 'A1', to: 'H1' };
 
   const buf = await wb.xlsx.writeBuffer();
   const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
@@ -1871,6 +1994,7 @@ async function exportExcel() {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
+renderSourceBar();
 renderNav();
 renderSummary();
 </script>

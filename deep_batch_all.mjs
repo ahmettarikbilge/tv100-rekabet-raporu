@@ -1,4 +1,5 @@
 import { chromium } from 'playwright-core';
+import sharp from 'sharp';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -15,10 +16,15 @@ function resolveChromePath() {
       : ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
   return candidates.find((p) => p && fs.existsSync(p)) || undefined;
 }
+
 const CHROME_PATH = resolveChromePath();
-const CONCURRENCY = 4;
+const CONCURRENCY = 6;
+const dateArg = process.argv.find((a) => a.startsWith('--date='));
+const DATE_SLUG = dateArg ? dateArg.slice(7) : new Date().toISOString().slice(0, 10);
+const FORCE_RESCAN = process.argv.includes('--force');
+
 const sites = JSON.parse(fs.readFileSync(path.resolve('sites.json'), 'utf-8'));
-const deepRoot = path.resolve('deep_reports');
+const deepRoot = path.resolve('deep_reports', DATE_SLUG);
 fs.mkdirSync(deepRoot, { recursive: true });
 
 function safeSlug(str) {
@@ -31,6 +37,7 @@ function safeSlug(str) {
     .slice(0, 40);
 }
 
+// IAB + Turkish digital ad format taxonomy
 function classifyFormat(width, height, meta = {}) {
   const w = Math.round(width || 0);
   const h = Math.round(height || 0);
@@ -38,21 +45,24 @@ function classifyFormat(width, height, meta = {}) {
   const isFixed = meta.position === 'fixed' || meta.position === 'sticky';
 
   if (meta.forceFormat) return meta.forceFormat;
-  if (/interstitial|vignette|popup|pop-up|overlay|welcome|splash|oop|out-of-page|fullscreen/.test(hint)) {
-    if (/pageskin|skin|giydirme|kule|sol|sag|left|right/.test(hint)) return 'Pageskin / Kule Banner';
-    return 'Pop-up / Interstitial';
+  if (/manset|slider|carousel|headline_ad|surmanset/.test(hint) && !/masthead|pageskin/.test(hint)) {
+    return 'Manşet İçi (In-Slider)';
   }
-  if (/pageskin|skin|giydirme|wallpaper|takeover/.test(hint)) return 'Pageskin (Sayfa Giydirme)';
+  if (/interstitial|vignette|popup|pop-up|overlay|welcome|splash|oop|out-of-page|fullscreen/.test(hint)) {
+    if (/pageskin|skin|giydirme|kule|sol|sag|left|right/.test(hint)) return 'Page Skin (Sayfa Giydirme)';
+    return 'Interstitial (Sayfalar Arası)';
+  }
+  if (/pageskin|skin|giydirme|wallpaper|takeover/.test(hint)) return 'Page Skin (Sayfa Giydirme)';
   if (/masthead|tepe|top_banner|header_banner/.test(hint) || (w >= 900 && h >= 180 && h <= 360)) return 'Masthead';
-  if (/kule|skyscraper|sol_banner|sag_banner|left_banner|right_banner|wing|kanat|160x600|120x600/.test(hint) || (w >= 100 && w <= 320 && h >= 500)) return 'Kule Banner';
-  if (/sticky|anchor|footer_ad|bottom_ad|floating/.test(hint) || (isFixed && h >= 40 && h <= 140 && w >= 280)) return 'Sticky Banner';
-  if (/pre-?roll|vast|vpaid|ima|video_ad|outstream|inread/.test(hint)) return 'Video Pre-roll';
+  if (/kule|skyscraper|sol_banner|sag_banner|left_banner|right_banner|wing|kanat|160x600|120x600/.test(hint) || (w >= 100 && w <= 220 && h >= 480)) return 'Skyscraper (Kule Banner)';
+  if ((w >= 250 && w <= 360 && h >= 450 && h <= 650) || /300x600|halfpage|half_page/.test(hint)) return 'Half Page (300x600)';
+  if (/sticky|anchor|footer_ad|bottom_ad|floating/.test(hint) || (isFixed && h >= 40 && h <= 140 && w >= 280)) return 'Sticky / Anchor Banner';
+  if (/pre-?roll|vast|vpaid|ima|video_ad|outstream|inread/.test(hint)) return 'Video / Outstream';
   if (/native|sponsor|advertorial|branded/.test(hint)) return 'Sponsorlu / Native';
-  if ((w >= 280 && w <= 360 && h >= 220 && h <= 320) || /mpu|kare|box|300x250|sidebar/.test(hint)) return 'Kare Banner (MPU)';
-  if (w >= 700 && w <= 1250 && h >= 70 && h <= 160) return 'Leaderboard / Yatay Banner';
+  if ((w >= 280 && w <= 360 && h >= 220 && h <= 320) || /mpu|kare|box|300x250|sidebar/.test(hint)) return 'MPU (Kare Banner)';
+  if (w >= 700 && w <= 1250 && h >= 70 && h <= 160) return 'Leaderboard (Yatay Banner)';
   if (w >= 280 && w <= 420 && h >= 45 && h <= 130) return 'Mobil Banner';
-  if (w >= 250 && w <= 360 && h >= 400 && h <= 650) return 'Half-Page (300x600)';
-  if (w > 500 && h > 350 && isFixed) return 'Pop-up / Interstitial';
+  if (w > 500 && h > 350 && isFixed) return 'Interstitial (Sayfalar Arası)';
   if (w > 0 && h > 0) return `Banner (${w}x${h})`;
   return 'Diğer';
 }
@@ -82,39 +92,60 @@ function fileHash(filePath) {
   return crypto.createHash('md5').update(fs.readFileSync(filePath)).digest('hex');
 }
 
-async function dismissPopups(page) {
-  const selectors = [
-    'button:has-text("Kabul Et")',
-    'button:has-text("Tümünü Kabul Et")',
-    'button:has-text("Onayla")',
-    'button:has-text("Accept")',
-    '#onetrust-accept-btn-handler',
-    '.fc-cta-consent',
-    'button:has-text("Engelle")',
-    'button:has-text("Daha Sonra")',
-    'button:has-text("İzin Verme")',
-    'button:has-text("Reddet")'
-  ];
-  for (const sel of selectors) {
-    const btn = page.locator(sel).first();
-    if (await btn.isVisible({ timeout: 220 }).catch(() => false)) {
-      await btn.click({ timeout: 650 }).catch(() => {});
-      await page.waitForTimeout(250);
-    }
+async function isBlankImage(filePath) {
+  try {
+    const stats = await sharp(filePath).stats();
+    const maxStd = Math.max(...stats.channels.slice(0, 3).map((c) => c.stdev || 0));
+    return maxStd < 3.5;
+  } catch {
+    return false;
   }
-  // Hide leftover fixed KVKK / cookie strips so they never cover bottom sticky ads
+}
+
+// Fast cookie rejection + overlay cleanup so page is never dimmed or blocked
+async function dismissPopups(page) {
   await page.evaluate(() => {
-    const sels = ['[class*="kvkk" i]', '[id*="kvkk" i]', '[class*="cookie" i]', '[id*="cookie" i]', '[class*="gdpr" i]', '[class*="consent" i]', '[class*="cerez" i]'];
-    for (const s of sels) {
+    const rejectBtnRe = /^(tümünü reddet|hepsini reddet|reddet|kabul etme|izin verme|engelle|daha sonra|reject all|reject|disagree)$/i;
+    const directIds = ['#onetrust-reject-all-handler', '.didomi-continue-without-agreeing', '.fc-cta-do-not-consent'];
+    for (const sel of directIds) {
+      const b = document.querySelector(sel);
+      if (b && b.offsetParent !== null) { try { b.click(); } catch {} }
+    }
+    for (const b of document.querySelectorAll('button, [role="button"], a.btn')) {
+      if (b.offsetParent === null) continue;
+      const t = (b.innerText || '').trim();
+      if (t.length <= 28 && rejectBtnRe.test(t)) {
+        try { b.click(); } catch {}
+      }
+    }
+    const backdropSels = [
+      '#onetrust-consent-sdk', '.onetrust-pc-dark-filter',
+      '#didomi-host', '.didomi-popup-backdrop',
+      '.fc-consent-root', '.fc-dialog-overlay',
+      '.qc-cmp2-container', '#CybotCookiebotDialog', '#CybotCookiebotDialogBodyUnderlay',
+      '[class*="kvkk" i]', '[id*="kvkk" i]',
+      '[class*="cookie" i]', '[id*="cookie" i]',
+      '[class*="gdpr" i]', '[class*="consent" i]', '[class*="cerez" i]'
+    ];
+    for (const s of backdropSels) {
       document.querySelectorAll(s).forEach((el) => {
         const st = getComputedStyle(el);
-        if (st.position === 'fixed' || st.position === 'sticky') {
-          const t = (el.innerText || '').toLowerCase();
-          if (/çerez|cerez|kvkk|kişisel verilerin|gizlilik politikas|cookie/i.test(t) && el.getBoundingClientRect().height < 260) {
-            el.style.setProperty('display', 'none', 'important');
-          }
+        const isOverlay = st.position === 'fixed' || st.position === 'sticky' || /backdrop|overlay|underlay|consent-sdk|didomi-host|fc-consent/i.test(`${el.id} ${el.className}`);
+        if (!isOverlay) return;
+        const t = (el.innerText || '').toLowerCase();
+        if (
+          /backdrop|overlay|underlay|consent-sdk|didomi|fc-consent|qc-cmp|cookiebot/i.test(`${el.id} ${el.className}`) ||
+          (/çerez|cerez|kvkk|kişisel verilerin|gizlilik politikas|cookie|veri politikas/i.test(t) && el.getBoundingClientRect().height < 420)
+        ) {
+          el.style.setProperty('display', 'none', 'important');
         }
       });
+    }
+    if (document.body && getComputedStyle(document.body).overflow === 'hidden') {
+      document.body.style.setProperty('overflow', 'auto', 'important');
+    }
+    if (document.documentElement && getComputedStyle(document.documentElement).overflow === 'hidden') {
+      document.documentElement.style.setProperty('overflow', 'auto', 'important');
     }
   }).catch(() => {});
 }
@@ -129,6 +160,10 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
       : 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
     locale: 'tr-TR'
   });
+
+  const hardTimer = setTimeout(() => {
+    context.close().catch(() => {});
+  }, 85000);
 
   const page = await context.newPage();
   const vastAds = [];
@@ -151,19 +186,21 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 });
   } catch (e) {
     console.error(`  [GOTO HATA] ${passLabel} (${url}): ${e.message.split('\n')[0]}`);
-    await context.close();
-    return { links: { articles: [], videos: [] }, finalUrl: url, error: e.message };
+    clearTimeout(hardTimer);
+    await context.close().catch(() => {});
+    return { links: { articles: [], videos: [] }, finalUrl: url, slotInventory: [], error: e.message };
   }
 
-  await page.waitForTimeout(3200);
+  await page.waitForTimeout(3000);
   await dismissPopups(page);
 
   for (let i = 1; i <= 4; i++) {
     await page.evaluate((step) => window.scrollTo(0, step * 750), i).catch(() => {});
-    await page.waitForTimeout(750);
+    await page.waitForTimeout(650);
   }
   await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(700);
+  await dismissPopups(page);
 
   if (triggerVideo) {
     try {
@@ -179,43 +216,49 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
       ];
       for (const sel of playSelectors) {
         const el = page.locator(sel).first();
-        if (await el.isVisible({ timeout: 600 }).catch(() => false)) {
+        if (await el.isVisible({ timeout: 500 }).catch(() => false)) {
           await el.scrollIntoViewIfNeeded().catch(() => {});
-          await el.click({ force: true, timeout: 1000 }).catch(() => {});
+          await el.click({ force: true, timeout: 900 }).catch(() => {});
           break;
         }
       }
 
       const playerLoc = page.locator('.ima-ad-container:visible, .video-js:visible, .jwplayer:visible, video:visible, iframe[src*="video-embed"]:visible, iframe[src*="dailymotion"]:visible').first();
-      await page.waitForTimeout(3500);
+      await page.waitForTimeout(3200);
       let framePath = null;
       let frameDims = null;
-      if (await playerLoc.isVisible({ timeout: 600 }).catch(() => false)) {
+      if (await playerLoc.isVisible({ timeout: 500 }).catch(() => false)) {
         const box = await playerLoc.boundingBox().catch(() => null);
         if (box && box.width >= 200 && box.height >= 120) {
           const fp = path.join(creativesDir, `${passLabel}_preroll.png`);
           await playerLoc.scrollIntoViewIfNeeded().catch(() => {});
           await playerLoc.screenshot({ path: fp, timeout: 3000 }).catch(() => {});
-          if (fs.existsSync(fp) && fs.statSync(fp).size > 4000) {
+          if (fs.existsSync(fp) && fs.statSync(fp).size > 4000 && !(await isBlankImage(fp))) {
             framePath = fp;
             frameDims = `${Math.round(box.width)}x${Math.round(box.height)}`;
+          } else if (fs.existsSync(fp)) {
+            fs.unlinkSync(fp);
           }
         }
       }
 
       if (vastAds.length > 0 || framePath) {
+        const adSys = vastAds[0]?.adSystem || '';
+        const isGoogleVast = /google|adsense|adx|gfp|ima/i.test(adSys);
         if (framePath) {
           const h = fileHash(framePath);
           if (!state.seenHashes.has(h)) {
             state.seenHashes.add(h);
             state.ads.push({
               pass: passLabel,
-              format: 'Video Pre-roll',
+              format: 'Video / Outstream',
               platform: platformLabel,
               dimensions: frameDims,
               adUnitPath: vastAds[0]?.sourceUrl || '',
               lineItemId: null,
-              source: vastAds.length ? `VAST (${vastAds[0].adSystem || 'IMA'})` : 'Video Player',
+              adSource: vastAds.length ? (isGoogleVast ? 'Google AdX / AdSense' : 'Direct Sold') : 'Direct Sold',
+              adNetwork: adSys || 'Video Player',
+              source: vastAds.length ? `VAST (${adSys || 'IMA'})` : 'Video Player',
               vastAds,
               creativeRelPath: path.relative(process.cwd(), framePath),
               pageUrl: page.url()
@@ -226,12 +269,14 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
         } else if (vastAds.length > 0) {
           state.ads.push({
             pass: passLabel,
-            format: 'Video Pre-roll',
+            format: 'Video / Outstream',
             platform: platformLabel,
             dimensions: vastAds[0]?.duration ? `Video (${vastAds[0].duration})` : 'Video (VAST)',
             adUnitPath: vastAds[0]?.sourceUrl || '',
             lineItemId: null,
-            source: `VAST (${vastAds[0].adSystem || 'IMA'})`,
+            adSource: isGoogleVast ? 'Google AdX / AdSense' : 'Direct Sold',
+            adNetwork: adSys || 'VAST',
+            source: `VAST (${adSys || 'IMA'})`,
             vastAds,
             creativeRelPath: null,
             pageUrl: page.url()
@@ -242,7 +287,7 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
   }
 
   const pageData = await page.evaluate(() => {
-    const out = { finalUrl: location.href, candidates: [], filteredCount: 0, links: { articles: [], videos: [] } };
+    const out = { finalUrl: location.href, candidates: [], slotInventory: [], links: { articles: [], videos: [] } };
     const usedBoxes = [];
     function isDup(r) {
       return usedBoxes.some((b) =>
@@ -253,14 +298,87 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
       );
     }
 
+    const NETWORK_RULES = [
+      { re: /criteo/i, name: 'Criteo', source: '3. Parti Ağ' },
+      { re: /admatic/i, name: 'Admatic', source: '3. Parti Ağ' },
+      { re: /yango|yandex|yastatic/i, name: 'Yango / Yandex', source: '3. Parti Ağ' },
+      { re: /rtbhouse/i, name: 'RTBHouse', source: '3. Parti Ağ' },
+      { re: /taboola/i, name: 'Taboola', source: '3. Parti Ağ' },
+      { re: /outbrain/i, name: 'Outbrain', source: '3. Parti Ağ' },
+      { re: /mgid/i, name: 'MGID', source: '3. Parti Ağ' },
+      { re: /teads/i, name: 'Teads', source: '3. Parti Ağ' },
+      { re: /adform/i, name: 'Adform', source: '3. Parti Ağ' },
+      { re: /pubmatic/i, name: 'PubMatic', source: '3. Parti Ağ' },
+      { re: /rubicon|magnite/i, name: 'Magnite / Rubicon', source: '3. Parti Ağ' },
+      { re: /appnexus|adnxs|xandr/i, name: 'Xandr / AppNexus', source: '3. Parti Ağ' },
+      { re: /openx/i, name: 'OpenX', source: '3. Parti Ağ' },
+      { re: /triplelift/i, name: 'TripleLift', source: '3. Parti Ağ' },
+      { re: /smartadserver|equativ/i, name: 'Equativ / Smart', source: '3. Parti Ağ' },
+      { re: /gumgum/i, name: 'GumGum', source: '3. Parti Ağ' },
+      { re: /ilan\.gov\.tr/i, name: 'Basın İlan Kurumu', source: '3. Parti Ağ' },
+      { re: /adsbygoogle|googlesyndication|adtrafficquality|adservice\.google|doubleclick\.net\/pagead|youradchoices/i, name: 'Google AdX / AdSense', source: 'Google AdX / AdSense' }
+    ];
+
+    function detectNetworkFromNode(el, hbBidder) {
+      if (hbBidder) {
+        for (const r of NETWORK_RULES) {
+          if (r.re.test(hbBidder)) return { adSource: r.source, adNetwork: r.name };
+        }
+        return { adSource: '3. Parti Ağ', adNetwork: `Header Bidding (${hbBidder})` };
+      }
+      const inspectStrs = [el.id || '', el.className || '', el.getAttribute?.('src') || '', el.getAttribute?.('data-ad-client') || ''];
+      if (el.querySelectorAll) {
+        el.querySelectorAll('iframe, script, img, a').forEach((n) => {
+          inspectStrs.push(n.id || '', n.className || '', n.getAttribute?.('src') || '', n.getAttribute?.('href') || '');
+        });
+      }
+      const joined = inspectStrs.join(' ');
+      for (const r of NETWORK_RULES) {
+        if (r.re.test(joined)) return { adSource: r.source, adNetwork: r.name };
+      }
+      if (el.closest?.('ins.adsbygoogle, [data-ad-client]') || el.querySelector?.('ins.adsbygoogle, [data-ad-client], #abgc, #cbb, .abg, .adchoices, [aria-label*="AdChoices" i]')) {
+        return { adSource: 'Google AdX / AdSense', adNetwork: 'Google AdChoices' };
+      }
+      return null;
+    }
+
+    // Tighten wrapper element to the exact inner rendered creative (iframe/img/video/canvas) for clean corner-to-corner crops
+    function tightenElement(el) {
+      if (!el || el.tagName === 'IFRAME' || el.tagName === 'IMG' || el.tagName === 'VIDEO' || el.tagName === 'CANVAS') return el;
+      const parentRect = el.getBoundingClientRect();
+      const media = Array.from(el.querySelectorAll('iframe, img, video, canvas')).filter((m) => {
+        const mr = m.getBoundingClientRect();
+        const ms = getComputedStyle(m);
+        return mr.width >= 100 && mr.height >= 40 && ms.display !== 'none' && ms.visibility !== 'hidden' && parseFloat(ms.opacity || '1') > 0.1;
+      });
+      if (media.length === 1) {
+        const mr = media[0].getBoundingClientRect();
+        if (mr.width <= parentRect.width + 8 && mr.height <= parentRect.height + 8) {
+          return media[0];
+        }
+      } else if (media.length > 1) {
+        // Pick the largest visible iframe if present (common in GAM wrappers with label div + iframe)
+        const iframes = media.filter((m) => m.tagName === 'IFRAME').sort((a, b) => {
+          const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+          return (rb.width * rb.height) - (ra.width * ra.height);
+        });
+        if (iframes.length > 0) {
+          const ir = iframes[0].getBoundingClientRect();
+          if (ir.width >= 120 && ir.height >= 50) return iframes[0];
+        }
+      }
+      return el;
+    }
+
     let mIdx = 0;
     function register(el, extra = {}) {
       if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const style = window.getComputedStyle(el);
+      const target = tightenElement(el);
+      const rect = target.getBoundingClientRect();
+      const style = window.getComputedStyle(target);
       if (rect.width < 100 || rect.height < 40) return;
       if (rect.width > 1380 && rect.height > 780) return;
-      if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0) return;
+      if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity || '1') === 0) return;
       const absBox = {
         left: Math.round(rect.left),
         top: Math.round(rect.top + window.scrollY),
@@ -271,7 +389,8 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
       usedBoxes.push(absBox);
 
       const marker = `db-${++mIdx}`;
-      el.setAttribute('data-db-id', marker);
+      target.setAttribute('data-db-id', marker);
+      el.setAttribute('data-db-captured', '1');
       let linkHint = '';
       let textHint = '';
       try {
@@ -283,7 +402,7 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
 
       out.candidates.push({
         marker,
-        id: el.id || '',
+        id: el.id || target.id || '',
         className: typeof el.className === 'string' ? el.className.slice(0, 100) : '',
         adUnitPath: extra.adUnitPath || '',
         lineItemId: extra.lineItemId || null,
@@ -291,28 +410,16 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
         width: absBox.width,
         height: absBox.height,
         position: style.position,
-        linkHint,
-        textHint,
-        source: extra.source || 'GAM Direct'
+        linkHint: extra.linkHint || linkHint,
+        textHint: extra.textHint || textHint,
+        adSource: extra.adSource || 'Direct Sold',
+        adNetwork: extra.adNetwork || 'Yayıncı Direkt',
+        source: extra.source || 'GAM Direct',
+        forceFormat: extra.forceFormat || null
       });
     }
 
-    const PROG_RE = /google_ads_iframe|googlesyndication|safeframe|tpc\.googlesyndication|adservice\.google|adtrafficquality\.google|doubleclick\.net\/pagead|admatic\.com\.tr|youradchoices\.com|criteo|rtbhouse|yango|yandex|yastatic|taboola|outbrain|mgid|adnxs|pubmatic|rubicon|openx|ilan\.gov\.tr/i;
-    const HB_PROG_RE = /admatic|yango|yandex|criteo|pubmatic|rubicon|appnexus|openx|mgid|taboola|outbrain|adform|rtbhouse|triplelift|sovrn|gumgum|smartadserver|onetag|smilewanted|teads|ix/i;
-
-    function isProgrammaticNode(el) {
-      if (!el) return true;
-      if (el.closest('[data-db-rejected="1"], ins.adsbygoogle, [data-ad-client]')) return true;
-      if (el.querySelector && el.querySelector('[data-db-rejected="1"], ins.adsbygoogle, [data-ad-client], #abgc, #cbb, .abg, .adchoices, [aria-label*="AdChoices" i], [href*="adssettings.google"], [href*="youradchoices"], [href*="criteo.com/privacy"], [src*="admatic.com.tr"]')) return true;
-      if (el.tagName === 'IFRAME' && PROG_RE.test(`${el.id || ''} ${el.className || ''} ${el.src || ''} ${el.name || ''}`)) return true;
-      if (el.querySelectorAll) {
-        for (const f of el.querySelectorAll('iframe')) {
-          if (PROG_RE.test(`${f.id || ''} ${f.className || ''} ${f.src || ''} ${f.name || ''}`)) return true;
-        }
-      }
-      return false;
-    }
-
+    // 1. ALL Google Ad Manager (GPT) Slots — ZERO DROP, accurately tagged!
     try {
       if (window.googletag && typeof window.googletag.pubads === 'function') {
         const slots = window.googletag.pubads().getSlots() || [];
@@ -328,104 +435,154 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
           const isBackfill = Boolean(resp?.isBackfill);
           const hasLineItem = Boolean(resp?.lineItemId);
           const hasYieldGroup = Array.isArray(resp?.yieldGroupIds) && resp.yieldGroupIds.length > 0;
+          const adUnitPath = slot.getAdUnitPath() || '';
 
-          if (!resp || isBackfill || !hasLineItem || hasYieldGroup || (hbBidder && HB_PROG_RE.test(hbBidder))) {
-            el.setAttribute('data-db-rejected', '1');
-            out.filteredCount++;
-            continue;
+          out.slotInventory.push({ id: domId, path: adUnitPath });
+
+          let adSource = 'Direct Sold';
+          let adNetwork = 'GAM Direct';
+
+          if (hbBidder) {
+            const net = detectNetworkFromNode(el, hbBidder);
+            adSource = net.adSource;
+            adNetwork = net.adNetwork;
+          } else if (isBackfill || !hasLineItem || hasYieldGroup) {
+            const net = detectNetworkFromNode(el, null);
+            adSource = net ? net.adSource : 'Google AdX / AdSense';
+            adNetwork = net ? net.adNetwork : (hasYieldGroup ? 'Google Open Bidding' : 'Google AdX');
+          } else {
+            // GAM Direct lineItem — check if DOM explicitly shows a 3rd party network (e.g. Criteo/Admatic)
+            const domNet = detectNetworkFromNode(el, null);
+            if (domNet && domNet.adSource === '3. Parti Ağ') {
+              adSource = domNet.adSource;
+              adNetwork = domNet.adNetwork;
+            }
           }
-          el.setAttribute('data-db-approved', '1');
+
           register(el, {
-            adUnitPath: slot.getAdUnitPath() || '',
-            lineItemId: resp.lineItemId,
-            advertiserId: resp.advertiserId,
-            source: 'GAM Direct'
+            adUnitPath,
+            lineItemId: resp?.lineItemId || null,
+            advertiserId: resp?.advertiserId || null,
+            adSource,
+            adNetwork,
+            source: adNetwork
           });
         }
       }
     } catch {}
 
-    const directSelectors = [
+    // 2. Named Ad Containers (including AdSense ins.adsbygoogle, Admatic, Taboola, Direct wrappers)
+    const containerSelectors = [
+      'ins.adsbygoogle',
       '[id*="vignette" i]', '[id*="interstitial" i]', '[class*="interstitial" i]',
       '[class*="pageskin" i]', '[id*="pageskin" i]',
       '[class*="masthead" i]', '[id*="masthead" i]',
       '.ek-masthead', '[class*="tepe-reklam" i]', '[class*="ust-reklam" i]',
       '[class*="sponsor" i]', '[id*="sponsor" i]',
-      '[class*="reklam" i]', '[id*="reklam" i]'
+      '[class*="reklam" i]', '[id*="reklam" i]',
+      '[id*="admatic" i]', '[class*="admatic" i]',
+      '[id*="taboola" i]', '[class*="taboola" i]',
+      '[id*="criteo" i]', '[class*="criteo" i]'
     ];
-    for (const sel of directSelectors) {
+    for (const sel of containerSelectors) {
       let els = [];
       try { els = Array.from(document.querySelectorAll(sel)); } catch { continue; }
       for (const el of els) {
-        if (el.closest('[data-db-approved="1"]')) continue;
-        if (isProgrammaticNode(el)) { out.filteredCount++; continue; }
-        if (!el.querySelector('img, iframe, video, canvas')) continue;
-        register(el, { source: 'Direct/DOM' });
+        if (el.closest('[data-db-captured="1"]')) continue;
+        if (!el.querySelector('img, iframe, video, canvas') && el.tagName !== 'INS') continue;
+        const net = detectNetworkFromNode(el, null);
+        const isSponsor = /sponsor|native/i.test(`${el.id} ${el.className}`);
+        register(el, {
+          adSource: net ? net.adSource : (isSponsor ? 'Özel Sponsorluk / Native' : 'Direct Sold'),
+          adNetwork: net ? net.adNetwork : (isSponsor ? 'Özel Sponsorluk' : 'Direct/DOM'),
+          source: net ? net.adNetwork : 'Direct/DOM'
+        });
       }
     }
 
-    // 2b. Unnamed / Direct HTML5 Iframes (e.g. Milat Turkcell 970x250, local ad servers)
+    // 2b. Standalone Ad-Sized Iframes
     for (const f of document.querySelectorAll('iframe')) {
-      if (f.closest('[data-db-approved="1"]')) continue;
-      if (isProgrammaticNode(f)) { out.filteredCount++; continue; }
+      if (f.closest('[data-db-captured="1"]')) continue;
       const r = f.getBoundingClientRect();
       const w = Math.round(r.width), h = Math.round(r.height);
       const isAdBox = (w >= 700 && w <= 1300 && h >= 80 && h <= 360) ||
                       (w >= 280 && w <= 360 && h >= 220 && h <= 320) ||
-                      (w >= 110 && w <= 320 && h >= 500 && h <= 1000) ||
+                      (w >= 110 && w <= 320 && h >= 480 && h <= 1000) ||
                       (w >= 280 && w <= 420 && h >= 80 && h <= 140) ||
                       (w >= 500 && w <= 900 && h >= 400 && h <= 700);
       if (isAdBox) {
-        register(f, { source: 'Direct/Iframe' });
+        const net = detectNetworkFromNode(f, null);
+        register(f, {
+          adSource: net ? net.adSource : 'Direct Sold',
+          adNetwork: net ? net.adNetwork : 'Direct/Iframe',
+          source: net ? net.adNetwork : 'Direct/Iframe'
+        });
       }
     }
 
-    // 2c. Direct CMS <a><img></a> Banners (e.g. TE Haber teimg.com/uploads/.../970x250, gemius.pl click trackers)
+    // 2c. Direct CMS <a><img></a> Banners & In-Slider / Manşet İçi Sponsorlu Reklamlar
     const hostClean = location.hostname.replace(/^www\./, '');
     for (const img of document.querySelectorAll('a img')) {
-      if (img.closest('.swiper-slide, ins.adsbygoogle')) continue;
+      if (img.closest('[data-db-captured="1"]')) continue;
       const r = img.getBoundingClientRect();
       const w = Math.round(r.width), h = Math.round(r.height);
       if (w < 120 || h < 50) continue;
       const a = img.closest('a');
       const href = a ? a.href : '';
       const src = img.currentSrc || img.src || '';
-      const isExternal = href && !href.includes(hostClean);
-      const isAdPath = /\/reklam\/|970x250|980x250|728x90|300x250|160x600|300x600|320x100|masthead|pageskin|banner|gemius\.pl|doubleclick/i.test(`${src} ${href}`);
-      if (isAdPath || (isExternal && ((w >= 700 && h >= 80 && h <= 350) || (w >= 120 && w <= 320 && h >= 500) || (w >= 280 && w <= 350 && h >= 220 && h <= 320)))) {
-        register(img, { source: 'Direct/CMS-Banner' });
+      const isExternal = href && /^https?:/i.test(href) && !href.includes(hostClean);
+      const inSlider = Boolean(img.closest('.swiper-slide, .carousel-item, [class*="manset" i], [class*="slider" i]'));
+      const isAdPath = /\/reklam\/|970x250|980x250|728x90|300x250|160x600|300x600|320x100|masthead|pageskin|banner|gemius\.pl|doubleclick|adclick|utm_medium=manset|utm_campaign=.*reklam/i.test(`${src} ${href}`);
+      const isNewsSibling = /(sabah|ahaber|takvim|fotomac|aspor|atv|yeniasir|milliyet|hurriyet|cnnturk|posta|fanatik|haberturk|showtv|bloomberght|ntv|star|aksam|gunes|turkiyegazetesi|tgrthaber|yenisafak|gzt|tvnet|sozcu|dunya|ekonomim|mynet|haber7|ensonhaber|haberler|sondakika|internethaber|superhaber)\.(com|com\.tr)/i.test(href);
+
+      if (inSlider && isExternal && !isNewsSibling && (isAdPath || /reklam|sponsor|advertorial/i.test(`${a?.className || ''} ${img.alt || ''}`)) && !/youtube|twitter|x\.com|instagram|facebook|whatsapp|t\.me|google\.com\/news/i.test(href)) {
+        register(img, {
+          adSource: 'Özel Sponsorluk / Native',
+          adNetwork: 'Manşet İçi Sponsorluk',
+          source: 'Direct/In-Slider',
+          forceFormat: 'Manşet İçi (In-Slider)',
+          linkHint: href
+        });
+      } else if (!inSlider && !isNewsSibling && (isAdPath || (isExternal && ((w >= 700 && h >= 80 && h <= 350) || (w >= 120 && w <= 320 && h >= 480) || (w >= 280 && w <= 350 && h >= 220 && h <= 320))))) {
+        const net = detectNetworkFromNode(a || img, null);
+        register(img, {
+          adSource: net ? net.adSource : 'Direct Sold',
+          adNetwork: net ? net.adNetwork : 'Direct/CMS-Banner',
+          source: net ? net.adNetwork : 'Direct/CMS-Banner',
+          linkHint: href
+        });
       }
     }
 
-    // 2d. Fixed / Floating Bottom Sticky Bars, Corner Sticky Boxes, Floating Outstream Videos & Fullscreen Interstitials
+    // 2d. Fixed / Floating Bottom Sticky Bars, Corner Sticky Boxes, Floating Outstream Videos & Interstitials
     const vh = window.innerHeight || 900;
     const vw = window.innerWidth || 1440;
     for (const el of document.querySelectorAll('div, section, aside, iframe, video')) {
       const st = getComputedStyle(el);
       if (st.position !== 'fixed' && st.position !== 'sticky') continue;
       if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity || '1') < 0.2) continue;
-      if (el.closest('[data-db-approved="1"], header, nav')) continue;
-      if (isProgrammaticNode(el)) { out.filteredCount++; continue; }
+      if (el.closest('[data-db-captured="1"], header, nav')) continue;
       const r = el.getBoundingClientRect();
       const w = Math.round(r.width), h = Math.round(r.height);
       if (w < 180 || h < 45 || r.bottom < 0 || r.top > vh) continue;
       const t = (el.innerText || '').toLowerCase();
-      if (/çerez|cerez|kvkk|kişisel verilerin|bildirimlere izin/i.test(t) && t.length < 300) continue;
+      if (/çerez|cerez|kvkk|kişisel verilerin|bildirimlere izin|veri politikas/i.test(t) && t.length < 360) continue;
       const hasMedia = el.tagName === 'IFRAME' || el.tagName === 'VIDEO' || Boolean(el.querySelector('video, iframe, img, canvas'));
       if (!hasMedia) continue;
 
       const nearBottom = r.bottom >= vh - 90 && r.top >= vh * 0.35;
       const z = parseInt(st.zIndex || '0', 10) || 0;
       const hasVideo = el.tagName === 'VIDEO' || Boolean(el.querySelector('video, iframe[src*="video"], iframe[src*="player"], iframe[src*="teads"], iframe[src*="primis"], iframe[src*="dailymotion"], iframe[src*="jwplatform"]'));
+      const net = detectNetworkFromNode(el, null);
 
       if (nearBottom && hasVideo && w >= 180 && w <= 560 && h >= 100 && h <= 380) {
-        register(el, { source: 'Direct/Floating-Video', forceFormat: 'Video Pre-roll' });
+        register(el, { adSource: net ? net.adSource : 'Direct Sold', adNetwork: net ? net.adNetwork : 'Floating Video', source: 'Floating-Video', forceFormat: 'Video / Outstream' });
       } else if (nearBottom && w >= 280 && h >= 45 && h <= 165) {
-        register(el, { source: 'Direct/Fixed-Sticky', forceFormat: 'Sticky Banner' });
+        register(el, { adSource: net ? net.adSource : 'Direct Sold', adNetwork: net ? net.adNetwork : 'Fixed Sticky', source: 'Fixed-Sticky', forceFormat: 'Sticky / Anchor Banner' });
       } else if (nearBottom && (r.right >= vw - 80 || r.left <= 80) && w >= 200 && w <= 420 && h >= 150 && h <= 380) {
-        register(el, { source: 'Direct/Corner-Sticky', forceFormat: 'Sticky Banner' });
+        register(el, { adSource: net ? net.adSource : 'Direct Sold', adNetwork: net ? net.adNetwork : 'Corner Sticky', source: 'Corner-Sticky', forceFormat: 'Sticky / Anchor Banner' });
       } else if (st.position === 'fixed' && z >= 50 && w >= 480 && h >= 320 && w <= vw && h <= vh) {
-        register(el, { source: 'Direct/Interstitial', forceFormat: 'Pop-up / Interstitial' });
+        register(el, { adSource: net ? net.adSource : 'Direct Sold', adNetwork: net ? net.adNetwork : 'Interstitial', source: 'Interstitial', forceFormat: 'Interstitial (Sayfalar Arası)' });
       }
     }
 
@@ -437,7 +594,7 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
     out.links.videos = Array.from(new Set(allLinks.filter((h) =>
       (/\/video\/.*(\d{4,}|izle)/i.test(h) || /\/webtv\/.*(\d{4,}|izle)/i.test(h)) &&
       !/\/video\/?$/i.test(h) && !/\/webtv\/?$/i.test(h)
-    ))).slice(0, 4);
+    ))).slice(0, 3);
 
     out.links.articles = Array.from(new Set(allLinks.filter((h) =>
       (/\/202\d\/\d{2}\/\d{2}\//.test(h) || /-\d{5,}/.test(h) || /\/haber\/\d{4,}/.test(h)) &&
@@ -446,8 +603,6 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
 
     return out;
   });
-
-  state.filteredGoogleCount += pageData.filteredCount;
 
   for (let i = 0; i < pageData.candidates.length; i++) {
     const c = pageData.candidates[i];
@@ -459,13 +614,16 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
       const loc = page.locator(`[data-db-id="${c.marker}"]`).first();
       if (c.position !== 'fixed') {
         await loc.scrollIntoViewIfNeeded({ timeout: 1800 }).catch(() => {});
-        await page.waitForTimeout(250);
+        await page.waitForTimeout(300);
       }
       await loc.screenshot({ path: fpath, timeout: 3000 });
     } catch { continue; }
 
     if (!fs.existsSync(fpath)) continue;
-    if (fs.statSync(fpath).size < 2500) { fs.unlinkSync(fpath); continue; }
+    if (fs.statSync(fpath).size < 2500 || (await isBlankImage(fpath))) {
+      fs.unlinkSync(fpath);
+      continue;
+    }
 
     const hash = fileHash(fpath);
     if (state.seenHashes.has(hash)) { fs.unlinkSync(fpath); continue; }
@@ -479,6 +637,8 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
       adUnitPath: c.adUnitPath,
       lineItemId: c.lineItemId,
       advertiserId: c.advertiserId,
+      adSource: c.adSource,
+      adNetwork: c.adNetwork,
       source: c.source,
       linkHint: c.linkHint,
       textHint: c.textHint,
@@ -497,7 +657,6 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
         await linkLoc.click({ timeout: 2500 }).catch(() => {});
         await page.waitForTimeout(2400);
         const inter = await page.evaluate(() => {
-          const vh = window.innerHeight || 900, vw = window.innerWidth || 1440;
           let idx = 0;
           for (const el of document.querySelectorAll('div, iframe, section')) {
             const st = getComputedStyle(el);
@@ -508,32 +667,35 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
             const z = parseInt(st.zIndex || '0', 10) || 0;
             if (w < 480 || h < 320 || z < 20) continue;
             const hint = `${el.id || ''} ${el.className || ''} ${el.src || ''}`.toLowerCase();
-            if (/google_ads_iframe|googlesyndication|vignette|kvkk|cookie|gdpr|consent/i.test(hint)) continue;
+            if (/kvkk|cookie|gdpr|consent|cerez/i.test(hint)) continue;
             if (el.tagName !== 'IFRAME' && !el.querySelector('img, iframe, video')) continue;
             const t = (el.innerText || '').toLowerCase();
             if (/çerez|kvkk|kişisel verilerin|bildirimlere izin/i.test(t) && t.length < 300) continue;
+            const isGoogle = /google_ads_iframe|googlesyndication|vignette/i.test(hint);
             const marker = `db-inter-${++idx}`;
             el.setAttribute('data-db-inter', marker);
-            return { marker, width: w, height: h };
+            return { marker, width: w, height: h, isGoogle };
           }
           return null;
         }).catch(() => null);
         if (inter) {
           const fpath = path.join(creativesDir, `${passLabel}_click_interstitial_${inter.width}x${inter.height}.png`);
           await page.locator(`[data-db-inter="${inter.marker}"]`).first().screenshot({ path: fpath, timeout: 3000 }).catch(() => {});
-          if (fs.existsSync(fpath) && fs.statSync(fpath).size > 4000) {
+          if (fs.existsSync(fpath) && fs.statSync(fpath).size > 4000 && !(await isBlankImage(fpath))) {
             const hash = fileHash(fpath);
             if (!state.seenHashes.has(hash)) {
               state.seenHashes.add(hash);
               state.ads.push({
                 pass: `${passLabel}_click`,
-                format: 'Pop-up / Interstitial',
-                platform: 'Desktop – Geçiş (Tıklama)',
+                format: 'Interstitial (Sayfalar Arası)',
+                platform: 'Desktop - Geçiş (Tıklama)',
                 dimensions: `${inter.width}x${inter.height}`,
                 adUnitPath: '',
                 lineItemId: null,
                 advertiserId: null,
-                source: 'Direct/Click-Interstitial',
+                adSource: inter.isGoogle ? 'Google AdX / AdSense' : 'Direct Sold',
+                adNetwork: inter.isGoogle ? 'Google Vignette' : 'Click-Interstitial',
+                source: inter.isGoogle ? 'Google Vignette' : 'Click-Interstitial',
                 linkHint: '',
                 textHint: '',
                 creativeRelPath: path.relative(process.cwd(), fpath),
@@ -542,14 +704,17 @@ async function scanPass(browser, creativesDir, state, url, passLabel, platformLa
             } else {
               fs.unlinkSync(fpath);
             }
+          } else if (fs.existsSync(fpath)) {
+            fs.unlinkSync(fpath);
           }
         }
       }
     } catch {}
   }
 
-  await context.close();
-  return { links: pageData.links, finalUrl: pageData.finalUrl };
+  clearTimeout(hardTimer);
+  await context.close().catch(() => {});
+  return { links: pageData.links, finalUrl: pageData.finalUrl, slotInventory: pageData.slotInventory };
 }
 
 async function deepScanOneSite(browser, siteObj) {
@@ -557,11 +722,10 @@ async function deepScanOneSite(browser, siteObj) {
   const outDir = path.join(deepRoot, domainSlug);
   const outJson = path.join(outDir, 'deep_scan.json');
 
-  // Skip if already deep-scanned today!
-  if (fs.existsSync(outJson)) {
+  if (!FORCE_RESCAN && fs.existsSync(outJson)) {
     const existing = JSON.parse(fs.readFileSync(outJson, 'utf-8'));
-    if (existing.ads && existing.scannedAt && existing.scannedAt.startsWith(new Date().toISOString().slice(0, 10))) {
-      console.log(`[ATLANDI - MEVCUT] ${siteObj.name} (${existing.ads.length} aday)`);
+    if (existing.ads && existing.scannedAt && existing.scannedAt.startsWith(DATE_SLUG)) {
+      console.log(`[ATLANDI - MEVCUT] ${siteObj.name} (${existing.ads.length} reklam)`);
       return;
     }
   }
@@ -570,43 +734,33 @@ async function deepScanOneSite(browser, siteObj) {
   fs.mkdirSync(creativesDir, { recursive: true });
 
   const startTime = new Date();
-  const state = { seenHashes: new Set(), ads: [], filteredGoogleCount: 0 };
+  const state = { seenHashes: new Set(), ads: [], slotInventory: [] };
   console.log(`[BAŞLADI] ${siteObj.name} (${startTime.toLocaleTimeString('tr-TR')})`);
 
   let articles = [];
-  let videos = [];
   let finalHome = siteObj.url;
 
-  // 1. Desktop Anasayfa — 3 Rotasyon
-  for (let r = 1; r <= 3; r++) {
-    const res = await scanPass(browser, creativesDir, state, siteObj.url, `desk_home_r${r}`, 'Desktop – Anasayfa', { width: 1440, height: 900 }, false, false);
+  // 1. Desktop Anasayfa — 4 Rotasyon (Pass 1 slot haritası + tıklama geçiş + 3 ek rotasyon)
+  for (let r = 1; r <= 4; r++) {
+    const res = await scanPass(browser, creativesDir, state, siteObj.url, `desk_home_r${r}`, 'Desktop - Anasayfa', { width: 1440, height: 900 }, false, false);
     if (r === 1) {
       finalHome = res.finalUrl || siteObj.url;
       articles = res.links.articles;
-      videos = res.links.videos;
+      state.slotInventory = res.slotInventory || [];
     }
   }
 
-  // 2. Desktop Haber Detay — 2 farklı haber (gömülü video pre-roll dahil)
-  for (let i = 0; i < Math.min(2, articles.length); i++) {
-    await scanPass(browser, creativesDir, state, articles[i], `desk_haber_${i + 1}`, 'Desktop – Haber Detay', { width: 1440, height: 900 }, false, true);
+  // 2. Desktop Haber Detay — 1 haber (Haber içi Pageskin, Outstream ve Pre-roll dahil)
+  if (articles[0]) {
+    await scanPass(browser, creativesDir, state, articles[0], 'desk_haber_1', 'Desktop - Haber Detay', { width: 1440, height: 900 }, false, true);
   }
 
-  // 3. Desktop Video — 1-2 video sayfası (Pre-roll)
-  if (videos.length === 0) {
-    const vList = await scanPass(browser, creativesDir, state, new URL('/video', finalHome).href, 'desk_video_list', 'Desktop – Video', { width: 1440, height: 900 }, false, false);
-    videos = vList.links.videos;
-  }
-  for (let i = 0; i < Math.min(2, videos.length); i++) {
-    await scanPass(browser, creativesDir, state, videos[i], `desk_video_${i + 1}`, 'Desktop – Video', { width: 1440, height: 900 }, false, true);
-  }
-
-  // 4. Mobil Anasayfa (2 rotasyon) + Mobil Haber Detay (1 haber)
+  // 3. Mobil Anasayfa — 2 Rotasyon + Mobil Haber Detay (1 haber)
   for (let r = 1; r <= 2; r++) {
-    await scanPass(browser, creativesDir, state, finalHome, `mob_home_r${r}`, 'Mobil – Anasayfa', { width: 390, height: 844 }, true, false);
+    await scanPass(browser, creativesDir, state, finalHome, `mob_home_r${r}`, 'Mobil - Anasayfa', { width: 390, height: 844 }, true, false);
   }
   if (articles[0]) {
-    await scanPass(browser, creativesDir, state, articles[0], 'mob_haber_1', 'Mobil – Haber Detay', { width: 390, height: 844 }, true, true);
+    await scanPass(browser, creativesDir, state, articles[0], 'mob_haber_1', 'Mobil - Haber Detay', { width: 390, height: 844 }, true, true);
   }
 
   const endTime = new Date();
@@ -614,14 +768,16 @@ async function deepScanOneSite(browser, siteObj) {
     site: siteObj.name,
     domain: domainSlug,
     url: finalHome,
+    dateSlug: DATE_SLUG,
     scannedAt: endTime.toISOString(),
     scannedTimeTR: endTime.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
     scannedDateTR: endTime.toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' }),
-    filteredGoogleCount: state.filteredGoogleCount,
+    slotCount: state.slotInventory.length,
+    slotInventory: state.slotInventory,
     ads: state.ads
   }, null, 2), 'utf-8');
 
-  console.log(`[BİTTİ] ${siteObj.name} (${endTime.toLocaleTimeString('tr-TR')}): ${state.ads.length} benzersiz aday | ${state.filteredGoogleCount} Google/prog. elendi`);
+  console.log(`[BİTTİ] ${siteObj.name} (${endTime.toLocaleTimeString('tr-TR')}): ${state.ads.length} benzersiz kreatif | ${state.slotInventory.length} GAM slot`);
 }
 
 const onlyArg = process.argv.find((a) => a.startsWith('--only='));
@@ -631,7 +787,7 @@ const activeSites = onlyFilter
   : sites;
 
 async function main() {
-  console.log(`=== ${activeSites.length} SİTE DERİN ÇOKLU-ROTASYON TARAMA BAŞLIYOR (Paralellik: ${CONCURRENCY}) ===`);
+  console.log(`=== ${activeSites.length} SİTE TARAMA BAŞLIYOR (${DATE_SLUG} · Sıfır Eleme · 4 Rotasyon · Paralellik: ${CONCURRENCY}) ===`);
   const browser = await chromium.launch({
     ...(CHROME_PATH ? { executablePath: CHROME_PATH } : { channel: 'chrome' }),
     headless: true,
@@ -660,7 +816,7 @@ async function main() {
   } finally {
     await browser.close();
   }
-  console.log(`\n=== TÜM ${activeSites.length} SİTE DERİN TARAMA TAMAMLANDI ===`);
+  console.log(`\n=== TÜM ${activeSites.length} SİTE TARAMA TAMAMLANDI (${DATE_SLUG}) ===`);
 }
 
 main().catch((err) => {

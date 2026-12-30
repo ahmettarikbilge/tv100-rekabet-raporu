@@ -2,7 +2,9 @@ import Foundation
 import Vision
 import AppKit
 
-let deepRoot = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("deep_reports")
+let args = CommandLine.arguments
+let baseReports = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("deep_reports")
+let deepRoot = args.count > 1 ? baseReports.appendingPathComponent(args[1]) : baseReports
 let fm = FileManager.default
 let subdirs = (try? fm.contentsOfDirectory(at: deepRoot, includingPropertiesForKeys: nil)) ?? []
 
